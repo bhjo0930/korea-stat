@@ -1,5 +1,5 @@
 """자료 글이 HTML 로 풀리지 않는지 (감사 07): site/ 사본의 data/*.json 의 글(이름·설명·규칙·출처 …)에 마크업을 넣고, 임시 폴더에서 띄워
-두 판과 출처 쪽의 화면을 두루 연 뒤 ① 넣은 스크립트가 하나도 돌지 않았고 ② 넣은 요소(<b class=xss-mark>, <img src=x>)가 DOM 에 하나도 생기지 않았고
+지도와 출처 쪽의 화면을 두루 연 뒤 ① 넣은 스크립트가 하나도 돌지 않았고 ② 넣은 요소(<b class=xss-mark>, <img src=x>)가 DOM 에 하나도 생기지 않았고
 ③ 넣은 글이 글자로는 보이는지 본다. 원래 site/ 는 건드리지 않는다.
 
 실행: python tools/qa_xss.py   (Playwright + 설치된 Chrome)
@@ -94,31 +94,11 @@ def original(pg, base, errs):
         except Exception as e:  # noqa: BLE001
             errs.append(f"{name}: {str(e)[:160]}")
         st = pg.evaluate(CHECK)
-        rec(f"기존판 · {name}", st["n"] == 0 and st["dom"] == 0, f"실행 {st['n']} · 요소 {st['dom']}" + (f" {st['hits']}" if st["n"] else ""))
+        rec(f"지도 · {name}", st["n"] == 0 and st["dom"] == 0, f"실행 {st['n']} · 요소 {st['dom']}" + (f" {st['hits']}" if st["n"] else ""))
     pg.evaluate("() => { app.almanac.open('sources'); }")
     pg.wait_for_timeout(800)
     st = pg.evaluate(CHECK)
-    rec("기존판 · 넣은 글이 글자로 보임 (연감 › 출처)", st["text"], "본문에 '<b class=xss-mark>' 글자가 있음" if st["text"] else "글자로도 안 보임")
-
-
-def yeojido(pg, base, errs):
-    pg.goto(base + "yeojido/index.html#intro=0")
-    pg.wait_for_function("window.app && window.app.layerMap", timeout=40000)
-    pg.wait_for_timeout(600)
-    steps = {
-        "고을·도·전국 장": "() => { for (const c of app.D.cities.filter((_, i) => i % 11 === 0)) app.selectCity(c.id); for (const s of app.D.states) app.selectState(s.code); app.showNation(); }",
-        "렌즈 전부": "() => { for (const l of app.D.lenses.list) app.setLens(l.id); app.setLens(null); }",
-        "툴팁": "() => { const W = app.D.world; for (let i = 0; i < W.owner.length; i += 113) app.tooltip.showCell(i, 60, 60); }",
-        "연감 갈피 전부": "async () => { for (const t of ['terrain', 'lenses', 'layers', 'yields', 'sources', 'notes']) { try { app.almanac.open(t); await new Promise((r) => setTimeout(r, 300)); } catch (e) {} } app.almanac.close(); }",
-    }
-    for name, js in steps.items():
-        try:
-            pg.evaluate(js)
-            pg.wait_for_timeout(400)
-        except Exception as e:  # noqa: BLE001
-            errs.append(f"{name}: {str(e)[:160]}")
-        st = pg.evaluate(CHECK)
-        rec(f"신여지도 · {name}", st["n"] == 0 and st["dom"] == 0, f"실행 {st['n']} · 요소 {st['dom']}" + (f" {st['hits']}" if st["n"] else ""))
+    rec("지도 · 넣은 글이 글자로 보임 (연감 › 출처)", st["text"], "본문에 '<b class=xss-mark>' 글자가 있음" if st["text"] else "글자로도 안 보임")
 
 
 def sources_page(pg, base, errs):
@@ -132,7 +112,7 @@ def sources_page(pg, base, errs):
 
 
 def main():
-    tmp = tempfile.mkdtemp(prefix="koreaciv-xss-")
+    tmp = tempfile.mkdtemp(prefix="korea-stat-xss-")
     try:
         dst = os.path.join(tmp, "site")
         shutil.copytree(SITE, dst, ignore=shutil.ignore_patterns("edu"))
@@ -150,7 +130,7 @@ def main():
         errs, pageerrs, miss = [], [], []
         with sync_playwright() as p:
             br = p.chromium.launch(channel="chrome")
-            for fn in (original, yeojido, sources_page):
+            for fn in (original, sources_page):
                 ctx = br.new_context(viewport={"width": 1440, "height": 900}, service_workers="block")
                 ctx.add_init_script(INIT)
                 pg = ctx.new_page()

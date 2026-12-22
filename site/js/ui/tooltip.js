@@ -1,6 +1,8 @@
 // 칸 위 툴팁: 시도·시군구, 표고, 지형, 켜진 렌즈의 값
 
 import { unitOf, valueWithUnit } from '../render/lens.js';
+import { lodPlace, LEVEL_KO } from '../lod.js';
+import { ico, lensIcon } from './icons.js';
 import { fmtMan, fmtWon, partialNote } from '../render/banners.js';
 import { KINDS, PLACE_FROM, precisionText } from '../render/layers.js';
 
@@ -37,7 +39,7 @@ export class Tooltip {
   showCity(c, x, y) {
     const s = this.app.stateByCode.get(c.sido);
     const pv = c.yields ? c.yields.production : null, pn = partialNote(c, 'production');
-    const prod = c.yields ? `<br>⚙️ 생산 ${pv == null ? '자료 없음' : fmtWon(pv)}${pn ? ` <span class="dim">* ${esc(pn)}</span>` : ''} · 💰 ${fmtWon(c.gdp)}` : '';
+    const prod = c.yields ? `<br>생산 ${pv == null ? '자료 없음' : fmtWon(pv)}${pn ? ` <span class="dim">* ${esc(pn)}</span>` : ''} · GRDP ${fmtWon(c.gdp)}` : '';
     this.place(`<b>${esc(c.name)}</b> <span class="dim">${esc(s ? s.name : '')}</span><br>인구 ${esc(c.population.toLocaleString('ko-KR'))}명 (${esc(fmtMan(c.population))})${prod}
       <br><span class="dim">누르면 도시 패널</span>`, x, y);
   }
@@ -78,6 +80,27 @@ export class Tooltip {
     this.place(`<b>${esc(s.name)}</b><br>인구 ${esc(s.population.toLocaleString('ko-KR'))}명<br><span class="dim">누르면 시도 패널</span>`, x, y);
   }
 
+  // 읍면동 단계: 동 이름과 소속, 인구, 켜진 렌즈의 동 값(시군구까지만 있는 렌즈는 시군구 값)
+  showDong(d, cell, x, y) {
+    const a = this.app, D = a.local, V = a.lodV, L = a.lens;
+    const dens = D.pop[d] / D.area[d];
+    const lines = [`<b>${esc(D.name[d])}</b> <span class="dim">${esc(D.place(d))}</span>`,
+      `인구 ${esc(D.pop[d].toLocaleString('ko-KR'))}명 <span class="dim">· ${esc(D.area[d].toLocaleString('ko-KR'))} km² · ${esc(Math.round(dens).toLocaleString('ko-KR'))}명/km²</span>`];
+    if (L && V) {
+      const head = `<span class="lensv">${ico(lensIcon(L))}${esc(L.name)}`;
+      if (V.shown === 'emd') {
+        lines.push(`${head}: <b>${esc(valueWithUnit(V.emd[d], L))}</b></span>`);
+        const up = (L.by_county || L.by_sgg || [])[D.sgg[d]];
+        if (V.emd[d] == null) lines.push('<span class="dim">인구가 적거나 자료가 없어 값을 내지 않은 동</span>');
+        lines.push(`<span class="dim">${esc(a.world.counties[D.sgg[d]].name)} 전체: ${esc(valueWithUnit(up, L))}</span>`);
+      } else if (V.emd) {
+        lines.push(`${head}: <b>${esc(valueWithUnit(V.emd[d], L))}</b></span>`, `<span class="unitnote">↳ ${esc(a.world.counties[D.sgg[d]].name)} 전체의 값 (읍면동 값은 공표되지 않음)</span>`);
+      } else if (cell >= 0 && a.world.owner[cell] >= 0) lines.push(`${head}: <b>${esc(valueWithUnit(L.values[cell], L))}</b> <span class="dim">(이 자리의 칸 값)</span></span>`);
+    }
+    lines.push('<span class="dim">누르면 읍면동 패널</span>');
+    this.place(lines.join('<br>'), x, y);
+  }
+
   showCell(i, x, y) {
     const a = this.app, w = a.world;
     if (i < 0) return this.hide();
@@ -116,7 +139,12 @@ export class Tooltip {
       lines.push('<span class="dim">누르면 시도 패널 · 도시는 깃발을 누른다</span>');
       if (a.lens) {
         const v = a.lens.values[i], k = w.county[i];
-        lines.push(`<span class="lensv">${esc(a.lens.emoji)} ${esc(a.lens.name)}: <b>${esc(valueWithUnit(v, a.lens))}</b></span>`);
+        const V = a.lodV;
+        if (V && V.aggregated) {
+          // 배율에 따라 합쳐 보일 때: 표시 단위의 값을 먼저, 이 칸의 값을 다음 줄에 (docs/SPEC_LOD.md §2.2)
+          lines.push(`<span class="lensv">${ico(lensIcon(a.lens))}${esc(a.lens.name)} · ${esc(lodPlace(V, a.lod, i))} ${esc(LEVEL_KO[V.shown])} 합산: <b>${esc(valueWithUnit(V.values[i], a.lens))}</b></span>`);
+          lines.push(`<span class="dim">이 칸: ${esc(valueWithUnit(v, a.lens))}</span>`);
+        } else lines.push(`<span class="lensv">${ico(lensIcon(a.lens))}${esc(a.lens.name)}: <b>${esc(valueWithUnit(v, a.lens))}</b></span>`);
         // 값이 시 전체·개편 전 구 단위로 공표된 값이면 그 단위 (빌드가 적은 lens.units)
         const u = v != null ? unitOf(a.lens, k) : null;
         if (u) lines.push(`<span class="unitnote">↳ ${esc(u.label)}</span>`);

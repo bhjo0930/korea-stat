@@ -4,7 +4,7 @@ site/edu/content.json 을 읽어 다음을 본다. 파일을 고치거나 새로
   1. 짜임: 수업안·짧은 활동·과제·안내의 필드와 형, id 중복, 서로 가리키는 id.
   2. 성취기준: 수업안이 쓴 코드가 standards 표에 있고, 표의 항목마다 문장·학교급·단원·근거 문서·쪽이 있는지.
      (문장이 고시 원문과 같은지는 tools/edu/verify_standards.py 가 내려받은 원문으로 따로 견준다.)
-  3. 링크: 모든 해시(#…)가 두 판이 읽는 키로만 되어 있고, 렌즈·층 묶음·세부·도시·시도·교역로·아이템 id 가 지금 site/data 에 있는지.
+  3. 링크: 모든 해시(#…)가 지도(site/js/main.js 의 readHash)가 읽는 키로만 되어 있고, 렌즈·층 묶음·세부·도시·시도·교역로·아이템 id 가 지금 site/data 에 있는지.
   4. 값: '지금 자료의 값'(facts)의 경로가 풀리는지, 수업의 전제(checks)가 지금 자료에서도 참인지.
   5. 글: 수업안에 굳은 통계 수치나 공개판에서 빠지는 자료(아파트 값·광산·한우·숲 종류)를 적지 않았는지 (경고).
 
@@ -24,7 +24,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 CONTENT = os.path.join(ROOT, "site", "edu", "content.json")
 
-# 두 판이 함께 지키는 표 (site/js/render/layers.js, site/yeojido/js/config.js 의 LAYER_GROUPS 와 같아야 한다)
+# 지도의 층 묶음과 세부 (site/js/render/layers.js 의 LAYER_GROUPS 와 같아야 한다)
 LAYER_GROUPS = {
     "wonders": ["national_park", "world_heritage", "heritage_cluster", "knowledge"],
     "resources": ["power", "dam", "mine", "industrial", "industry", "fishport", "farm"],
@@ -33,11 +33,13 @@ LAYER_GROUPS = {
     "frontier": ["frontier"],
 }
 SUBS = {s for v in LAYER_GROUPS.values() for s in v}
+# 도시 패널 탭 (site/js/ui/panel.js 의 TAB_IDS)
 TAB_IDS = ["overview", "econ", "infra", "land"]
-HASH_KEYS = {"v", "lens", "city", "state", "item", "route", "report", "ly", "hide", "tab", "intro"}
+# site/js/main.js 의 readHash 가 읽는 키. 옛 꼴 off=·on= 도 읽지만 새 링크는 ly·hide 로 쓴다.
+HASH_KEYS = {"v", "lens", "city", "state", "item", "route", "report", "ly", "hide", "tab"}
 # 전체판에만 있는 렌즈 (pipeline/lib/profile.py 의 EXCLUDE 'housing'). 공개판에서 이 렌즈를 가리키는 링크는 경고.
 PROFILE_ONLY_LENSES = {"home", "jeonse"}
-# 수업안 글에 나오면 안 되는 낱말: 공개판에서 빠지는 자료에 기대는 표현 (숲 종류 활엽·침엽은 두 판 공용 토지피복에 있어 뺐다)
+# 수업안 글에 나오면 안 되는 낱말: 공개판에서 빠지는 자료에 기대는 표현 (숲 종류 활엽·침엽은 공개판에도 있는 토지피복에 있어 뺐다)
 PROFILE_WORDS = ["매매가", "전세가", "한우", "광산"]
 STAGES = ["observe", "interpret", "limit"]
 LAYER_FILES = ["wonders", "resources", "infrastructure", "trade", "ridges", "frontier", "nation"]
@@ -139,7 +141,7 @@ class Report:
 
 
 def check_hash(h, where, D, R):
-    """해시 하나를 두 판의 readHash 가 읽는 방식대로 뜯어 본다. 돌려주는 것: 이 판에 없는 렌즈 id 또는 None."""
+    """해시 하나를 지도의 readHash(site/js/main.js)가 읽는 방식대로 뜯어 본다. 돌려주는 것: 이 판에 없는 렌즈 id 또는 None."""
     if not isinstance(h, str) or not h.startswith("#"):
         R.err(where, f"해시가 # 로 시작하지 않음: {h!r}")
         return None
@@ -150,7 +152,7 @@ def check_hash(h, where, D, R):
     p = dict(pairs)
     for k in p:
         if k not in HASH_KEYS:
-            R.err(where, f"두 판이 읽지 않는 키 {k!r}: {h}")
+            R.err(where, f"지도가 읽지 않는 키 {k!r}: {h}")
     absent = None
     if "v" in p:
         try:
@@ -158,9 +160,6 @@ def check_hash(h, where, D, R):
             assert len(v) == 3 and v[2] > 0
         except Exception:
             R.err(where, f"v 는 x,y,축척 세 숫자여야 함: {p['v']!r}")
-    # 신여지도는 v·lens·city·state·item·route·report 가 하나도 없으면 표지를 먼저 보인다
-    if not any(p.get(k) for k in ("v", "lens", "city", "state", "item", "route", "report")) and p.get("intro") != "0":
-        R.err(where, f"신여지도에서 표지가 먼저 뜨는 해시 (v 나 intro=0 을 넣는다): {h}")
     if p.get("lens"):
         if p["lens"] not in D.lenses:
             if p["lens"] in PROFILE_ONLY_LENSES:
@@ -186,11 +185,13 @@ def check_hash(h, where, D, R):
             R.err(where, f"없는 층 세부 {s!r}")
     if p.get("tab") and p["tab"] not in TAB_IDS:
         R.err(where, f"없는 패널 탭 {p['tab']!r}")
-    if p.get("report") not in (None, "1"):
-        R.warn(where, f"report={p['report']} 는 신여지도만 읽는다 (기존판은 report=1 만)")
+    if p.get("tab") and not p.get("city"):
+        R.warn(where, f"tab 은 city 와 함께일 때만 읽힌다: {h}")
+    if "report" in p and p["report"] != "1":
+        R.err(where, f"report 는 1 만 읽는다 (나라 전체 보고서): report={p['report']!r}")
     targets = [k for k in ("item", "route", "city", "state") if p.get(k)]
     if len(targets) > 1:
-        R.err(where, f"선택 대상이 둘 이상 {targets} — 판마다 우선순위가 달라질 수 있음")
+        R.err(where, f"선택 대상이 둘 이상 {targets} — 지도는 item > route > city > state 순으로 하나만 연다")
     return absent
 
 
@@ -340,7 +341,7 @@ def validate(content, D):
                 R.err(w, f"{s.get('code')} 에 맞는 정도를 적은 note 가 없음")
         for e in l.get("editions", []):
             if e not in content["editions"]:
-                R.err(w, f"없는 판 {e!r}")
+                R.err(w, f"editions 표에 없는 지도 {e!r}")
         if not l["open"].get("hash"):
             R.err(w, "여는 링크(open.hash)가 없음")
         else:

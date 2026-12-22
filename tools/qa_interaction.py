@@ -1097,13 +1097,6 @@ def r3_suite(br_obj, url, br):
             first = S(pg, "app.nation.presets.items[0]")
             rec("7b #20: 찾기 빈 입력에 시점 6선, ↓ 로 첫 시점을 골라 Enter → 그 렌즈·도시, 해시 키는 기존 것만", br, wl,
                 n_p == 6 and ps["lens"] == first["lens"] and ps["city"] == first["city"] and set(ps["keys"]) <= {"v", "lens", "city", "ly", "hide", "route", "tab"}, json.dumps(ps, ensure_ascii=False))
-            # 신여지도 고리: 폴더가 있으면 보이고, 지금 해시를 그대로 단다
-            pg.goto(url.replace("index.html", "index.html?y") + "#city=9&lens=over65")
-            pg.wait_for_function("window.app && window.app.layerR", timeout=30000)
-            pg.wait_for_timeout(500)
-            pg.hover(".brand .altfe")
-            al = S(pg, "({vis: !document.querySelector('.brand .altfe').hidden, href: document.querySelector('.brand .altfe').getAttribute('href'), hash: location.hash})")
-            rec("7b 신여지도 고리: 폴더가 있으면 상표 아래 보이고, 가리키면 지금 해시를 그대로 단 주소", br, wl, al["vis"] and al["href"] == "yeojido/index.html" + al["hash"] and "city=9" in al["hash"], json.dumps(al, ensure_ascii=False))
         else:
             # 390: 패널(아래 시트) 탭 4개가 한 줄, 가로 넘침 없음
             open_city_by_search(pg, "울산")
@@ -1111,15 +1104,7 @@ def r3_suite(br_obj, url, br):
             rec("7b #9: 390 아래 시트에서 탭 4개 한 줄, 패널 가로 넘침 0", br, wl, m["tabs"] == 4 and m["rows"] == 1 and m["over"] <= 0, json.dumps(m))
         rec("7b 시험 동안 페이지 오류 없음", br, wl, not errs, "; ".join(errs[:3]))
         ctx.close()
-    # 신여지도 폴더가 없으면 고리가 보이지 않음 (HEAD 404)
-    ctx = br_obj.new_context(viewport={"width": 1280, "height": 800})
-    pg = ctx.new_page()
-    pg.route("**/yeojido/index.html", lambda route: route.fulfill(status=404, body="no"))
-    ready(pg, url)
-    hid = S(pg, "document.querySelector('.brand .altfe').hidden && getComputedStyle(document.querySelector('.brand small')).display !== 'none'")
-    rec("7b 신여지도 고리: 폴더가 없으면(HEAD 404) 숨고 원래 부제가 남음", br, "1280×800", hid, str(hid))
     # 동작 줄이기: 시점 적용이 보간 없이 바로
-    ctx.close()
     ctx = br_obj.new_context(viewport={"width": 1280, "height": 800}, reduced_motion="reduce")
     pg = ctx.new_page()
     ready(pg, url)

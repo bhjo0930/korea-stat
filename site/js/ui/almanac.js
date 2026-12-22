@@ -1,6 +1,8 @@
 // 연감: 지형 규칙(world.tables), 렌즈 정의, 인구 주석, 출처 목록(sources.json)
 
+import { CITY_SHARE } from '../render/terrain.js';
 import { iconURL, KINDS, PREC_KO } from '../render/layers.js';
+import { ico, lensIcon, YIELD_ICON } from './icons.js';
 // 저장 키 -> 화면 이름 (감사 22)
 const SCALE_KO = { log: '로그', linear: '선형', diverging: '발산(중심값 양쪽)', bins: '구간', category: '범주' };
 const BASIS_KO = { site_policy: '사이트 이용정책', dataset_page: '자료 상세 페이지', license_doc: '이용허락 문서' };
@@ -170,19 +172,19 @@ export class Almanac {
       const lakeTxt = lm ? `<h3>호수·저수지 <small>대체 자료: © OpenStreetMap 기여자 (ODbL 1.0)</small></h3><p>수면 ${lm.polygons.toLocaleString('ko-KR')}면 가운데 호수 칸이 된 것 ${esc(lm.lake_cells)}칸 (${Object.entries(lm.lake_cells_by_name).map(([k, v]) => `${esc(k)} ${v}칸`).join(', ') || '없음'}). 칸(20.4 km²)의 과반을 덮는 수면이 드물어 대부분의 호수는 칸 위 폴리곤(${esc(lm.draw_min_km2)} km² 이상 ${esc(W.lakes.length)}면)으로만 그린다. 이름표: ${W.lake_labels.map((l) => `${esc(l.name)}(${esc(l.area_km2)} km²)`).join(', ')}.</p>` : '';
       const cm = W.cover_meta;
       const LM = a.nation.land_stats_meta;
-      const rs = ((a.sources && a.sources.restrictions) || []).map((r) => `<div class="restrict" role="note"><b>⚠ 이용조건 경고</b><br>${esc(r.text)}</div>`).join('');
-      // 토지피복: 두 판 공용 (기후에너지환경부 세분류 토지피복지도 도엽 통계). 글은 모두 world.cover_meta 에서
+      const rs = ((a.sources && a.sources.restrictions) || []).map((r) => `<div class="restrict" role="note"><b>${ico('warning')}이용조건 경고</b><br>${esc(r.text)}</div>`).join('');
+      // 토지피복 (기후에너지환경부 세분류 토지피복지도 도엽 통계). 글은 모두 world.cover_meta 에서
       const covTxt = cm ? `${rs}<p class="dim">${esc(cm.legend || '')} ${esc(cm.summary || '')}</p>${cm.bias_note ? `<p><b>알려진 치우침:</b> 칸 비율은 ${esc(cm.bias_note)}</p>` : ''}` : '';
       const lsTxt = LM ? `<h3>국가토지피복통계 <small>${esc(LM.year)}년 기준 · 도시·시도·전국 패널의 '땅' 구역</small></h3><p>${esc(LM.rule)}</p>` : '';
-      body = this.profileBody() + tbl(t.relief, '기복') + tbl(t.water, '물') + tbl(t.cover, (cm && cm.table_title) || '피복') + covTxt + lsTxt + lakeTxt + tidalTbl +
+      body = this.profileBody() + tbl(t.relief, '기복') + tbl(t.water, '물') + tbl(t.cover, (cm && cm.table_title) || '피복') + `<p><b>지형 그림:</b> 기복과 대표 피복을 알리는 상징이고 실제 풍경이 아니다. 시가지 비율이 ${CITY_SHARE * 100}% 이상인 칸은 도심, 아니면 마을 그림을 쓴다. 멀리서 볼 때는 산 그림을 추려 크게 그린다(고르는 순서는 표고가 높은 칸부터, 서로 맞닿지 않게). 그림은 AI 로 생성했다.</p>` + covTxt + lsTxt + lakeTxt + tidalTbl +
         `<h3>격자와 판정</h3><ul>${t.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` +
         `<p class="dim">격자 ${esc(a.world.grid.cols)}×${esc(a.world.grid.rows)} · 칸 넓이 ${esc(a.world.hex_km2)} km² · 1 화면 단위 = ${esc(a.world.meters_per_unit)} m · 원점(EPSG:5179) ${esc(a.world.origin_5179.join(', '))}</p>`;
     } else if (id === 'lenses') {
       const grp = new Map(a.lenses.groups.map((g) => [g.id, g.name]));
       const RV = a.lenses.retired_values;
       body = `<h3>렌즈 막대 <small>${esc(a.lenses.groups.length)}묶음 ${esc(a.lenses.lenses.length)}종</small></h3><p>${a.lenses.groups.map((g) => `<b>${esc(g.name)}</b> ${a.lenses.lenses.filter((l) => l.group === g.id).map((l) => esc(l.name)).join(' · ')}`).join('<br>')}</p>` +
-        (RV ? `<h3>렌즈 막대에서 뺀 지표 <small>${esc(RV.items.length)}개 · 값은 시군구 값으로 남음</small></h3><p>${esc(RV.rule)}</p><table class="tbl"><thead><tr><th>지표</th><th>남은 자리</th><th>옛 링크가 가는 렌즈</th></tr></thead><tbody>${RV.items.map((x) => `<tr><th>${esc(x.emoji)} ${esc(x.name)}</th><td>${esc(x.level)} · 값 있는 시군구 ${esc(x.counties_with_value)}${x.units_note ? `<br><small class="unitnote">${esc(x.units_note)}</small>` : ''}</td><td>${esc((a.lensById.get(x.near) || {}).name || x.near)}</td></tr>`).join('')}</tbody></table>` : '') +
-        a.lenses.lenses.map((l) => `<div class="lensdef"><h3>${esc(l.emoji)} ${esc(l.name)} <small>${esc(l.unit)} · ${esc(grp.get(l.group) || '')}</small></h3><p>${esc(l.description)}</p>${l.units_note ? `<p class="unitnote">${esc(l.units_note)}</p>` : ''}
+        (RV ? `<h3>렌즈 막대에서 뺀 지표 <small>${esc(RV.items.length)}개 · 값은 시군구 값으로 남음</small></h3><p>${esc(RV.rule)}</p><table class="tbl"><thead><tr><th>지표</th><th>남은 자리</th><th>옛 링크가 가는 렌즈</th></tr></thead><tbody>${RV.items.map((x) => `<tr><th>${esc(x.name)}</th><td>${esc(x.level)} · 값 있는 시군구 ${esc(x.counties_with_value)}${x.units_note ? `<br><small class="unitnote">${esc(x.units_note)}</small>` : ''}</td><td>${esc((a.lensById.get(x.near) || {}).name || x.near)}</td></tr>`).join('')}</tbody></table>` : '') +
+        a.lenses.lenses.map((l) => `<div class="lensdef"><h3>${ico(lensIcon(l))} ${esc(l.name)} <small>${esc(l.unit)} · ${esc(grp.get(l.group) || '')}</small></h3><p>${esc(l.description)}</p>${l.units_note ? `<p class="unitnote">${esc(l.units_note)}</p>` : ''}
         <p class="dim">척도 ${esc(SCALE_KO[l.scale] || l.scale)} · 색 범위 ${esc(l.domain.join(' – '))} · ${l.higher_is === 'good' ? '높을수록 좋음' : l.higher_is === 'bad' ? '낮을수록 좋음' : '방향 없음'} · ${esc(l.source)}</p>${l.audit ? this.vetAudit(l) : ''}</div>`).join('') +
         `<ul>${a.lenses.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>`;
     } else if (id === 'people') {
@@ -197,7 +199,7 @@ export class Almanac {
       const cov = E.coverage;
       const noY = a.cities.filter((c) => c.yields && Object.values(c.yields).some((v) => v == null));
       body = `<h3>다섯 산출 <small>모두 GRDP 경제활동별 부가가치 (명목, 생산지 기준, 원)</small></h3>
-        <table class="tbl"><tbody>${E.yields.map((y) => `<tr><th>${esc(y.emoji)} ${esc(y.name)}</th><td>${esc(y.rule)}</td></tr>`).join('')}</tbody></table>
+        <table class="tbl"><tbody>${E.yields.map((y) => `<tr><th>${ico(YIELD_ICON[y.id] || 'coin')} ${esc(y.name)}</th><td>${esc(y.rule)}</td></tr>`).join('')}</tbody></table>
         <h3>알고 쓰는 한계</h3><ul>${E.limits.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
         <h3>계산 규칙</h3><ul>
           <li>도시 = 소속 시군구의 합. 일반구가 있는 시는 시 전체로만 공표된 값을 그대로 쓰고 구에 나누지 않는다.</li>
@@ -227,17 +229,17 @@ export class Almanac {
         const t = esc(x.license || '미확인');
         const v = safeURL(x.license_url) ? `<a href="${esc(safeURL(x.license_url))}" target="_blank" rel="noopener">${t}</a>` : t;
         const sub = [x.license_from === '수집 기록' ? '수집 기록' : '', BASIS_KO[x.license_basis] || x.license_basis || '', x.license_checked ? `확인 ${esc(x.license_checked)}` : ''].filter(Boolean).join(' · ');
-        return `${x.restriction ? `<div class="restrict" role="note"><b>⚠ 공개 배포 금지 — 내부 열람용</b><br>${esc(x.restriction)}</div>` : ''}<span class="${x.license === '미확인' ? 'na' : ''}">${v}</span>${sub ? `<br><small class="dim">${esc(sub)}</small>` : ''}${x.license_note ? `<br><small class="dim">${esc(x.license_note)}</small>` : ''}${x.license_collected ? `<br><small class="dim">수집 기록의 값(확인 표에서는 미확인): ${esc(x.license_collected)}</small>` : ''}${x.use_scope ? `<br><small class="unitnote">사용 범위: ${esc(x.use_scope)}</small>` : ''}`;
+        return `${x.restriction ? `<div class="restrict" role="note"><b>${ico('warning')}공개 배포 금지 — 내부 열람용</b><br>${esc(x.restriction)}</div>` : ''}<span class="${x.license === '미확인' ? 'na' : ''}">${v}</span>${sub ? `<br><small class="dim">${esc(sub)}</small>` : ''}${x.license_note ? `<br><small class="dim">${esc(x.license_note)}</small>` : ''}${x.license_collected ? `<br><small class="dim">수집 기록의 값(확인 표에서는 미확인): ${esc(x.license_collected)}</small>` : ''}${x.use_scope ? `<br><small class="unitnote">사용 범위: ${esc(x.use_scope)}</small>` : ''}`;
       };
-      body = `<p class="srcpage">📑 <a href="sources/">출처와 이용조건 쪽</a> — 기관별 목록·출처 표기·조건이 있는 자료·글꼴 (두 판 공용)</p><p class="srcpage">🎒 <a href="edu/">교육의 활용 쪽</a> — 수업안·짧은 활동·교사용 안내 (두 판 공용)</p>${this.profileBody()}
-        ${(a.sources.restrictions || []).map((r) => `<div class="restrict" role="note"><b>⚠ 이용조건 경고: ${esc(r.title)}</b><br>${esc(r.text)}</div>`).join('')}
+      body = `<p class="srcpage">${ico('docs')} <a href="sources/">출처와 이용조건 쪽</a> — 기관별 목록·출처 표기·조건이 있는 자료·글꼴</p><p class="srcpage">${ico('backpack')} <a href="edu/">교육의 활용 쪽</a> — 수업안·짧은 활동·교사용 안내</p>${this.profileBody()}
+        ${(a.sources.restrictions || []).map((r) => `<div class="restrict" role="note"><b>${ico('warning')}이용조건 경고: ${esc(r.title)}</b><br>${esc(r.text)}</div>`).join('')}
         <p>${esc(a.sources.license_rule || '')} 출처 ${esc(s.length)}건 가운데 이용허락 미확인 ${unk}건.</p>
         <table class="tbl src"><thead><tr><th>자료</th><th>기관</th><th>기준</th><th>이용허락</th><th>쓴 곳</th></tr></thead><tbody>${s.map((x) => `<tr${x.restriction ? ' class="restricted"' : ''}>
         <td>${safeURL(x.url) ? `<a href="${esc(safeURL(x.url))}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title)}${x.sha256 ? `<br><code title="sha256">${esc(x.sha256.slice(0, 16))}…</code>` : ''}${x.files && x.files.length ? `<br><small class="dim">파일 ${esc(x.files.length)}개 (파일별 sha256)</small>` : ''}${x.manual ? `<br><small class="dim">수작업 표: ${esc(x.file)}${x.basis ? ' — ' + esc(x.basis) : ''}</small>` : ''}${x.derived_table ? `<br><small class="dim">원자료 data/raw/${esc(x.file)} → 정리표 ${esc(x.derived_table)}</small>` : ''}</td>
         <td>${esc(x.publisher)}</td><td>${esc(x.vintage)}</td><td class="lic">${lic(x)}</td><td>${esc(x.used_in)}</td></tr>`).join('')}</tbody></table>
         <ul>${a.sources.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>`;
     }
-    this.el.innerHTML = `<div class="sheet"><button class="close" data-close title="닫기">×</button><h2>📖 연감</h2>
+    this.el.innerHTML = `<div class="sheet"><button class="close" data-close title="닫기 (Esc)" aria-label="연감 닫기">${ico('close')}</button><h2>${ico('book')}연감</h2>
       <nav>${tabs.map(([k, v]) => `<button data-tab="${k}" class="${k === id ? 'on' : ''}">${v}</button>`).join('')}</nav>
       <div class="body">${body}</div></div>`;
   }

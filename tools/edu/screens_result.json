@@ -1,4 +1,5 @@
 {
+ "note": "신여지도를 지도(koreaciv)로 합치면서 신여지도 항목(열기 단추, 되돌아가는 고리, open_yeojido)만 지웠다. 다시 돌리지 않은 옛 결과다(Playwright 없음). opens·links·absent·e56_01_classic_disabled·tab_order 는 두 판일 때 잰 값이라 지금과 다르다. tools/edu/screens.py 를 다시 돌리면 새로 쓴다.",
  "profile": "public",
  "info_1280": {
   "lessons": 18,
@@ -37,12 +38,8 @@
  "focus_outline": "solid",
  "e56_01_classic_disabled": 4,
  "tab_order": [
-  "신여지도新輿地圖에서 열기",
   "이 수업안 인쇄",
   "#e56-01",
-  "신여지도新輿地圖에서 열기",
-  "신여지도新輿地圖에서 열기",
-  "신여지도新輿地圖에서 열기",
   "지금 자료의 값 읽기",
   "동쪽 끝의 작은 섬 — 울릉도와 "
  ],
@@ -107,7 +104,6 @@
   "live": 0,
   "h02": [
    "koreaciv 이 판에 없는 렌즈",
-   "신여지도 이 판에 없는 렌즈",
    "이 수업안 인쇄"
   ]
  },
@@ -123,25 +119,18 @@
  },
  "back_links": [
   "../",
-  "../yeojido/",
   "../sources/",
   "../",
-  "../yeojido/",
   "../sources/",
   "content.json"
  ],
  "back_status": {
   "../": 200,
-  "../yeojido/": 200,
   "../sources/": 200,
   "content.json": 200
  },
  "open_classic": {
   "url": "/#v=2900%2C3600%2C0.1600&lens=gdp_pc&city=42&tab=econ&ly=",
-  "errors": []
- },
- "open_yeojido": {
-  "url": "/yeojido/#v=2900,3600,0.1600&lens=gdp_pc&city=42&ly=",
   "errors": []
  }
 }

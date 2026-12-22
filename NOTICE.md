@@ -5,10 +5,10 @@
 
 ## 요약
 
-- 이 사이트의 숫자와 위치는 정부·공공기관 등 65개 기관·출처가 공개한 자료 205건(통계표·지도 파일·법령)에서 왔다. 숫자를 손으로 넣지 않았고, 손으로 옮긴 표 4개(이름·코드 대응 등)는 '수작업'으로 표시했다.
+- 이 사이트의 숫자와 위치는 정부·공공기관 등 69개 기관·출처가 공개한 자료 210건(통계표·지도 파일·법령)에서 왔다. 숫자를 손으로 넣지 않았고, 손으로 옮긴 표 4개(이름·코드 대응 등)는 '수작업'으로 표시했다.
 - 개인·비상업 목적으로 공개한다. 자료마다 이용조건이 달라, 상업적으로 쓰려면 출처별 조건을 직접 확인해야 한다.
 - 이 사이트는 정부·공공기관과 관계가 없다. 통계의 가공·표현에 대한 책임은 제작자에게 있다.
-- 기준: 인구 2026-09 주민등록, 자료 수집 2026-11-26–2026-11-27, 이용허락 확인 2026-11-27, 출처 목록 빌드 2026-11-27.
+- 기준: 인구 2026-09 주민등록, 자료 수집 2026-11-26–2026-12-22, 이용허락 확인 2026-12-22, 출처 목록 빌드 2026-12-22.
 - 이용조건에 제한이 있는 자료 6건, 이용허락을 확인하지 못한 자료 34건 — 아래에 따로 적었다.
 
 ## 이 판: 공개판 (`public`)
@@ -69,15 +69,15 @@ THE global bathymetry PROVIDED HEREIN IS ON AN "AS IS" BASIS, AND THE UNIVERSITY
 
 ## 이용허락 유형별 건수
 
-자료 출처 205건.
+자료 출처 210건.
 
 | 이용허락 (짧은 표기) | 건수 |
 |---|---:|
 | KOSIS 이용조건 | 95 |
-| 이용허락범위 제한 없음 | 49 |
+| 이용허락범위 제한 없음 | 53 |
 | 이용허락 미확인 | 34 |
 | CC BY 4.0 | 7 |
-| 공공누리 제1유형 | 4 |
+| 공공누리 제1유형 | 5 |
 | 보호받지 못하는 저작물 | 4 |
 | 상업적 이용 승인 필요 | 2 |
 | 영리 포함 자유 이용 | 2 |
@@ -95,7 +95,7 @@ THE global bathymetry PROVIDED HEREIN IS ON AN "AS IS" BASIS, AND THE UNIVERSITY
 
 | 자료 | 기관 | 분류 | 이용허락 원문 | 사이트에서 쓰는 곳 |
 |---|---|---|---|---|
-| SRTM30+ 표고·수심 (30 arc-sec, 약 0.9 km) (`terrain_srtm30plus`) | Scripps / NOAA ERDDAP | 비상업 조건 · 사전 허락·협의 | for educational, research and non-profit purposes — SRTM30+ 30초 격자. 복제 시 원문의 고지와 지정 문단을 포함. 상업 제품·상업 목적 이용은 UC San Diego와 협의. | 칸 표고·기복(평지/구릉/산/고봉), 먼바다/연안 구분 · 지도 바탕 · 실린 필드: 지도 바탕 (두 판에 늘 그림) (`world.json` `owner`); 칸 표고 (`world.json` `elev`); 칸 기복 (`world.json` `elev_sd`); 평지·구릉·산·고봉 (`world.json` `relief`); 먼바다·연안 구분 (`world.json` `water`); 산줄기 (신여지도) (`ridges.json` `lines`) |
+| SRTM30+ 표고·수심 (30 arc-sec, 약 0.9 km) (`terrain_srtm30plus`) | Scripps / NOAA ERDDAP | 비상업 조건 · 사전 허락·협의 | for educational, research and non-profit purposes — SRTM30+ 30초 격자. 복제 시 원문의 고지와 지정 문단을 포함. 상업 제품·상업 목적 이용은 UC San Diego와 협의. | 칸 표고·기복(평지/구릉/산/고봉), 먼바다/연안 구분 · 지도 바탕 · 실린 필드: 지도 바탕 (늘 그림) (`world.json` `owner`); 칸 표고 (`world.json` `elev`); 칸 기복 (`world.json` `elev_sd`); 평지·구릉·산·고봉 (`world.json` `relief`); 먼바다·연안 구분 (`world.json` `water`); 산줄기 (지형 지도) (`ridges.json` `lines`) |
 | 2. 산업소분류 및 시군구별 사업체수, 종사자수 외 1건 (`gyeonggi-business-2019` … `gyeonggi-business-2024`) | 경기도 | 비상업 조건 · 사전 허락·협의 | 경기도의 명시적 승인 없이 상업적으로 사용할 수 없으며 — 서비스 이용약관 제12조. 저작자·출처표시, 제3자 조건 우선, 상업 이용은 승인 필요. | 종사자 (합계·제조업) · 실린 필드: 도시 종사자 합계·제조업 (`cities.json` `[*].workers`); 도시 산업 대분류 종사자 (`cities.json` `[*].jobs`) |
 | 2025년 국민기초생활보장 수급자 현황 (`mohw-welfare-2025`) | 보건복지부 | 비상업 조건 · 변경 금지 | 출처표시+상업적이용금지+변경금지 — 보건복지부 원 게시물 공공누리 제4유형. 첨부 PDF SHA-256이 프로젝트 PDF와 일치. | 기초생활 수급 · 렌즈: 기초생활 수급 · 실린 필드: 렌즈 '기초생활 수급' (`lenses.json` `lenses[id=assistance]`) |
 | 2024년 기준 시군별 산업세세분류별 현황 (`gyeongbuk-business-2024`) | 경상북도 | 변경 금지 | 공공누리 제3유형(출처표시 + 변경금지) | 주력 업종 최신 값: 경북 2024 (도시 패널 병기) · 실린 필드: 도시 패널 주력 업종 최신 값 (경북) (`resources.json` `key_industries.by_city`) |
@@ -125,9 +125,9 @@ THE global bathymetry PROVIDED HEREIN IS ON AN "AS IS" BASIS, AND THE UNIVERSITY
 - 해양수산부 「2025년 전국 항만 물동량 발표」 (`mof-ports-2025`) — 사이트 정책은 자료별 공공누리 표시를 요구하나 해당 자료의 표시를 확인하지 못함. — 실린 필드: 층 'trade_port' 규칙·출처 (`infrastructure.json` `kinds.trade_port`); 무역항 컨테이너 발표값 (`infrastructure.json` `items`)
 - 행정안전부 「2026년 지방자치단체 행정구역 및 인구 현황」 (`municipalities-2025`) — 사이트 정책은 자료별 공공누리 표시를 요구하나 해당 자료의 표시를 확인하지 못함. — 실린 필드: 시군구청 소재지 (`cities.json` `[*].offices`); 시도청 소재지 (`states.json` `[*].offices`)
 - 해양수산부 국가물류통합정보센터 「항만별 물동량 통계」 (`nlic-ports-2025`) — 공식 페이지에서 해당 자료의 이용허락 문구를 확인하지 못함. — 실린 필드: 층 'trade_port' 규칙·출처 (`infrastructure.json` `kinds.trade_port`); 무역항 화물 (`infrastructure.json` `items`)
-- 해양수산부 「1/25,000 연안정보도 갯벌」 (`tidal-flat-shp`) — 사이트 정책은 자료별 공공누리 표시를 요구하나 해당 자료의 표시를 확인하지 못함. — 실린 필드: 지도 바탕 (두 판에 늘 그림) (`world.json` `owner`); 갯벌 칸·비율·시도별 넓이 (`world.json` `tidal`)
-- 국가수자원관리종합정보시스템(WAMIS) 「하천유로선_지방하천」 (`wamis-rivlinel`) — 공식 페이지를 받지 못함. 500 Server Error:  for url: https://map.wamis.go.kr:8445/ — 실린 필드: 지도 바탕 (두 판에 늘 그림) (`world.json` `owner`); 지방하천 선 (확대 시) (`world.json` `rivers`)
-- 국가수자원관리종합정보시스템(WAMIS) 「하천유로선_국가하천」 (`wamis-rivlinen`) — 공식 페이지를 받지 못함. 500 Server Error:  for url: https://map.wamis.go.kr:8445/ — 실린 필드: 지도 바탕 (두 판에 늘 그림) (`world.json` `owner`); 국가하천 선·이름표 (`world.json` `rivers`); 산줄기 계산의 물줄기 (`ridges.json` `lines`)
+- 해양수산부 「1/25,000 연안정보도 갯벌」 (`tidal-flat-shp`) — 사이트 정책은 자료별 공공누리 표시를 요구하나 해당 자료의 표시를 확인하지 못함. — 실린 필드: 지도 바탕 (늘 그림) (`world.json` `owner`); 갯벌 칸·비율·시도별 넓이 (`world.json` `tidal`)
+- 국가수자원관리종합정보시스템(WAMIS) 「하천유로선_지방하천」 (`wamis-rivlinel`) — 공식 페이지를 받지 못함. 500 Server Error:  for url: https://map.wamis.go.kr:8445/ — 실린 필드: 지도 바탕 (늘 그림) (`world.json` `owner`); 지방하천 선 (확대 시) (`world.json` `rivers`)
+- 국가수자원관리종합정보시스템(WAMIS) 「하천유로선_국가하천」 (`wamis-rivlinen`) — 공식 페이지를 받지 못함. 500 Server Error:  for url: https://map.wamis.go.kr:8445/ — 실린 필드: 지도 바탕 (늘 그림) (`world.json` `owner`); 국가하천 선·이름표 (`world.json` `rivers`); 산줄기 계산의 물줄기 (`ridges.json` `lines`)
 - 충청남도 「2024년 기준 사업체조사 보고서」 (`chungnam-business-2024`) — 공식 페이지에서 해당 자료의 이용허락 문구를 확인하지 못함. — 실린 필드: 도시 패널 주력 업종 최신 값 (충남) (`resources.json` `key_industries.by_city`)
 - 국가수자원관리종합정보시스템 「WAMIS 댐 관측소」 (`wamis-dam-observations`) — OGC 서비스 설명에서 댐 관측소 재배포 조건 미확인. — 실린 필드: 층 'dam' 30개 (`resources.json` `items[kind=dam]`)
 - 고려대학교 · 광주과학기술원 · 대구경북과학기술원 등 「과학기술원·출연연·대학 누리집 (하단 연락처 주소) (파일 8개)」 (`institution`) — 여러 대학·연구기관의 연락처 페이지를 합친 기록으로 전체에 적용할 이용조건 미확인. — 실린 필드: 층 'knowledge' 8개 (`wonders.json` `items[kind=knowledge]`)
@@ -145,8 +145,8 @@ THE global bathymetry PROVIDED HEREIN IS ON AN "AS IS" BASIS, AND THE UNIVERSITY
 그대로 옮겨 쓸 수 있는 표기:
 
 ```text
-koreaciv · 신여지도 — 공공 통계로 그린 대한민국 지도 (개인·비상업 목적 공개, 정부·공공기관과 관계 없음)
-자료: 국가데이터처, 행정안전부, 국가유산청, 제주특별자치도, ESA WorldCover Consortium, 인천광역시 등 65개 기관·출처의 공개 자료 205건을 가공 (인구 기준 2026-09, 빌드 2026-11-27)
+korea-stat — 공공 통계로 그린 대한민국 지도 (개인·비상업 목적 공개, 정부·공공기관과 관계 없음)
+자료: 국가데이터처, 행정안전부, 국가유산청, 제주특별자치도, ESA WorldCover Consortium, 인천광역시 등 69개 기관·출처의 공개 자료 210건을 가공 (인구 기준 2026-09, 빌드 2026-12-22)
 행정안전부·통계청 자료 기반, vuski/admdongkor 정리본 — 행정동 경계 (ver20261001) (CC BY 4.0)
 Scripps / NOAA ERDDAP — SRTM30+ 표고·수심 (30 arc-sec, 약 0.9 km) (교육·연구·비영리 이용 조건)
 © OpenStreetMap contributors / Geofabrik — OpenStreetMap South Korea extract (ODbL 1.0)
@@ -157,10 +157,10 @@ ESA WorldCover Consortium — ESA WorldCover 타일 6장 (CC BY 4.0)
 이용허락별 기관 (출처 표기 줄):
 
 - KOSIS 이용조건: 국가데이터처 · 국세청 · 서울특별시 · 부산광역시 · 대구광역시 · 인천광역시 · 광주광역시 · 대전광역시 · 울산광역시 · 경기도 · 강원특별자치도 · 충청북도 · 충청남도 · 전북특별자치도 · 전라남도 · 경상북도 · 경상남도 · 제주특별자치도 · 행정안전부 · 질병관리청
-- 이용허락범위 제한 없음: 행정안전부 · 국립공원공단 · 국가유산청 · 원자력안전위원회 · 한국수자원공사 · 한국산업단지공단 · 해양수산부 · 한국광해광업공단 · 국가철도공단 · 인천광역시 · 충청북도 · 국토교통부 항공정보포털 · 한국공항공사 · 국가과학기술연구회 · 기후에너지환경부 국립환경과학원 · 부산항만공사 · 국립수산물품질관리원 · 국토교통부 국가교통정보센터 · 국립농산물품질관리원 · 국가물류통합정보센터 (국가교통DB) · 국가보훈부
+- 이용허락범위 제한 없음: 행정안전부 · 소상공인시장진흥공단 · 국토교통부 · 한국교육시설안전원 · 국립공원공단 · 국가유산청 · 원자력안전위원회 · 한국수자원공사 · 한국산업단지공단 · 해양수산부 · 한국광해광업공단 · 국가철도공단 · 인천광역시 · 충청북도 · 국토교통부 항공정보포털 · 한국공항공사 · 국가과학기술연구회 · 기후에너지환경부 국립환경과학원 · 부산항만공사 · 국립수산물품질관리원 · 국토교통부 국가교통정보센터 · 국립농산물품질관리원 · 국가물류통합정보센터 (국가교통DB) · 국가보훈부
 - 이용허락 미확인: 충청북도 · 제주특별자치도 · 전북특별자치도 · 전라남도 · 세종특별자치시 · 서울특별시 · 국세청 · 국립환경과학원 · 한국환경공단 에어코리아 · 행정안전부 · 한국전력거래소 · 산림청 · 국립공원공단 · 행정안전부 지방재정365 · 해양수산부 · 해양수산부 국가물류통합정보센터 · 국가수자원관리종합정보시스템(WAMIS) · 충청남도 · 국가수자원관리종합정보시스템 · 고려대학교 · 광주과학기술원 · 대구경북과학기술원 등 · 국가유산청 · 국가데이터처 가축동향조사 (축산유통 통계누리) · 수작업 · 수작업 (지방자치법 제198조 지정 현황) · 수작업 (pipeline/lib/address.py) · 수작업 (pipeline/lib/crosswalk.py) · 공공데이터포털
 - CC BY 4.0: 행정안전부·통계청 자료 기반, vuski/admdongkor 정리본 · ESA WorldCover Consortium
-- 공공누리 제1유형: 기후에너지환경부 · 서울특별시 · 가축위생방역지원본부
+- 공공누리 제1유형: 건강보험심사평가원 · 기후에너지환경부 · 서울특별시 · 가축위생방역지원본부
 - 보호받지 못하는 저작물: 법제처 국가법령정보센터
 - 상업적 이용 승인 필요: 경기도
 - 영리 포함 자유 이용: 관세청
@@ -179,6 +179,7 @@ ESA WorldCover Consortium — ESA WorldCover 타일 6장 (CC BY 4.0)
 - **산줄기 (분수계, 계산한 선)** (`site/data/ridges.json`) — 입력: 출처 4건 — `terrain_srtm30plus`, `wamis-rivlinen`, `wamis-rivlinel`, `boundary_admdong`
 - **칸 기복 (평지·구릉·산·고봉)** (`site/data/world.json`) — 입력: 출처 1건 — `terrain_srtm30plus`
 - **칸 인구 (읍면동 값을 칸에 내림)** (`site/data/lenses.json`) — 입력: 출처 3건 — `jumin_age5_emd`, `jumin_age5_sgg`, `boundary_admdong`
+- **작은 칸 (읍면동 단계의 격자)** (`site/data/local/grid.json`) — 입력: 출처 1건 — `boundary_admdong`
 - **소멸위험지수** (`site/data/lenses.json`) — 입력: 출처 2건 — `jumin_age5_emd`, `jumin_age5_sgg`
 - **건강 지수** (`site/data/lenses.json`) — 입력: 출처 4건 — `kosis-177-DT_HEALTH_RECOG`, `kosis-177-DT_H_MENTAL_DEPRESS`, `kosis-177-DT_H_OBE_OBE`, `kosis-177-DT_H_SM`
 - **초미세먼지 칸 값 (측정소 거리 역가중)** (`site/data/lenses.json`) — 입력: 출처 2건 — `air-yearbook-2025`, `airkorea-stations`
@@ -194,15 +195,13 @@ ESA WorldCover Consortium — ESA WorldCover 타일 6장 (CC BY 4.0)
 
 | 글꼴 | 쓰임 | 만든 이 | 이용허락 | 이용허락 파일 | 실린 파일 |
 |---|---|---|---|---|---|
-| Hahmlet (함렛) | 제목 · 고을 이름 · 큰 숫자 | The Hahmlet Project Authors — 함민주(한글), Mark Frömberg(라틴) / Hypertype | SIL Open Font License 1.1 | `site/yeojido/fonts/Hahmlet-OFL.txt` | `site/yeojido/fonts/Hahmlet-VF.subset.woff2` |
-| Pretendard Variable 1.309 의 수정본 (내부 이름 Yeojido Sans) | 본문 · 표 · 단추 | 길형진 (Kil Hyung-jin). 바탕: Inter (The Inter Project Authors), Source Han Sans (Adobe), M PLUS 1 (The M+ FONTS Project Authors) | SIL Open Font License 1.1 (예약 글꼴 이름: Pretendard, Source, Inter, M PLUS 1) | `site/yeojido/fonts/YeojidoSans-Pretendard-OFL.txt` | `site/yeojido/fonts/YeojidoSans-VF.subset.woff2` |
-| Noto Serif KR | 자료 속 한자 (문화유산 이름 등) | Adobe · Google (Source Han Serif 의 Noto 판) | SIL Open Font License 1.1 | `site/yeojido/fonts/NotoSerifKR-OFL.txt` | `site/yeojido/fonts/NotoSerifKR-VF.hanja.woff2` |
-| Yuji Syuku Regular | 제호 곁글 한자 新輿地圖 | The Yuji Project Authors — 글씨 片岡佑之(Kataoka Yuji), Kinuta Font Factory | SIL Open Font License 1.1 | `site/yeojido/fonts/YujiSyuku-OFL.txt` | `site/yeojido/fonts/title-hanja.svg`, `site/yeojido/fonts/title-hanja.woff2` |
-| Hahmlet 900 윤곽 + 계산한 인변 | 낙관 (한글 「신여지도」) | The Hahmlet Project Authors (글자 윤곽) | SIL Open Font License 1.1 | `site/yeojido/fonts/Hahmlet-OFL.txt` | `site/yeojido/fonts/seal.svg`, `site/yeojido/fonts/seal-mask.svg` |
+| Hahmlet (함렛) | 지도·출처·수업안 페이지 제목 | The Hahmlet Project Authors — 함민주(한글), Mark Frömberg(라틴) / Hypertype | SIL Open Font License 1.1 | `site/fonts/Hahmlet-OFL.txt` | `site/fonts/Hahmlet-VF.subset.woff2` |
+| Pretendard Variable 1.309 의 수정본 (내부 이름 Yeojido Sans) | 지도·출처·수업안 페이지 본문 · 표 · 단추 | 길형진 (Kil Hyung-jin). 바탕: Inter (The Inter Project Authors), Source Han Sans (Adobe), M PLUS 1 (The M+ FONTS Project Authors) | SIL Open Font License 1.1 (예약 글꼴 이름: Pretendard, Source, Inter, M PLUS 1) | `site/fonts/YeojidoSans-Pretendard-OFL.txt` | `site/fonts/YeojidoSans-VF.subset.woff2` |
 
 ## 그 밖의 표기
 
-- **koreaciv · 신여지도 — 이 저장소가 만든 것 (코드, 화면 디자인, 문서, 수업안)** — 제작자. 저장소 전체의 코드·디자인·문서·수업안 (자료·글꼴 제외). 이용허락: SE-PL-P-1.2 — 저장소의 LICENSE. 이 이용허락은 우리가 만든 것에만 적용된다. 위 자료와 글꼴에는 각자의 조건이 따로 있다.
+- **korea-stat — 이 저장소가 만든 것 (코드, 화면 디자인, 문서, 수업안)** — 제작자. 저장소 전체의 코드·디자인·문서·수업안 (자료·글꼴·생성 그림 제외). 이용허락: SE-PL-P-1.2 — 저장소의 LICENSE. 이 이용허락은 우리가 만든 것에만 적용된다. 위 자료와 글꼴에는 각자의 조건이 따로 있다. Burntgogi 의 koreaciv(https://github.com/Burntgogi/koreaciv)를 고쳐 만들고 이름을 바꾼 판이다.
+- **자개 아이콘 100개, 표지, 지형 타일 그림 (AI 생성)** — ChatGPT(OpenAI) 이미지 생성 — 주문·다듬기: 제작자 <https://openai.com/policies/row-terms-of-use/>. 화면 단추·렌즈·지도 배지의 아이콘, 첫 화면 표지, 지도 칸의 풍경 그림과 바닥 무늬 (site/img/). 이용허락: OpenAI 이용약관에 따른 산출물 — 2026-12-22 에 생성했다. 약관은 법이 허용하는 범위에서 산출물의 권리를 이용자에게 넘긴다. 산출물은 유일하지 않을 수 있고, 저작권 보호 여부는 나라마다 다르다. 자세한 기록은 site/img/README.md.
 - **usaciv — the United States as a strategy game** — karpathy.ai <https://karpathy.ai/usaciv/>. 착안: 실제 나라를 공공 통계로 턴제 전략 게임 지도처럼 그린다는 생각. 이용허락: 해당 없음 — 착안만 했다 (Andrej Karpathy). 자료 출처가 아니며, 원작의 코드·그림·자료를 가져오지 않았다. 원작에 관한 권리와 이용조건은 원작자의 것이며, 2026-11 현재 원작 사이트에서 공개된 이용허락 문서는 찾지 못했다 (README.md).
 - **Python 라이브러리 (수집·빌드·검사·갈무리 도구)** — 각 라이브러리 프로젝트. pipeline/·tools/ 의 import (import 이름 그대로). 이용허락: 미확인 — 사이트에 실리지 않는 도구다. 저장소에 이용허락 파일이 없어 유형을 적지 않았다 — 각 패키지의 배포 정보를 본다. (bs4, fontTools, matplotlib, numpy, openpyxl, osmium, PIL, playwright, pymupdf, pyogrio, pyproj, rasterio, requests, scipy, shapefile, shapely, truststore, xlrd)
 

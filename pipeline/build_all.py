@@ -4,7 +4,7 @@
 실행: python pipeline/build_all.py [--profile full|public] [--skip-world]
   --profile full   (기본) 전체판 — 내부 열람용. site-internal/ 에 만든다.
   --profile public 공개판 — GitHub Pages 에 올리는 판. site/ 에 만든다.
-판은 환경 변수 KOREACIV_PROFILE 로 각 단계에 넘긴다(단계를 따로 돌릴 때도 같은 변수).
+판은 환경 변수 KOREA_STAT_PROFILE 로 각 단계에 넘긴다(단계를 따로 돌릴 때도 같은 변수).
 (인구 원자료를 새로 받으려면 먼저 python pipeline/collect_population.py)
 """
 import argparse
@@ -17,7 +17,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
-STEPS = ["build_landstats_open.py", "build_world.py", "build_regions.py", "build_lenses.py", "build_econ.py", "build_layers.py", "build_layers2.py", "build_layers3.py", "build_layers5e.py", "build_phase6.py", "build_insights.py", "build_ridges.py", "build_sources.py", "build_notice.py", "validate.py", "build_edu.py"]
+STEPS = ["build_landstats_open.py", "build_world.py", "build_regions.py", "build_lenses.py", "build_econ.py", "build_layers.py", "build_layers2.py", "build_layers3.py", "build_layers5e.py", "build_phase6.py", "build_insights.py", "build_ridges.py", "build_local.py", "build_sources.py", "build_notice.py", "validate.py", "build_edu.py"]
 
 
 def prepare_internal(source, target, profile):
@@ -38,7 +38,7 @@ def main():
     args = parser.parse_args()
     prof = args.profile
     sys.path.insert(0, str(HERE))
-    os.environ["KOREACIV_PROFILE"] = prof
+    os.environ["KOREA_STAT_PROFILE"] = prof
     from lib import profile as P
     env = dict(os.environ, PYTHONHASHSEED="0")
     output = P.check_output(P.site_directory(ROOT, prof))

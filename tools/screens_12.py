@@ -1,6 +1,6 @@
 """토지피복(도엽 통계)·인천공항 갈무리 → docs/screenshots/12_*.png  (site/data 그대로, 보통 공개판)
 
-두 프런트엔드(기존판 k, 신여지도 y)에서 전국·호남 평야·제주·휴전선 접경·서울·숲 렌즈·숲 종류 확대·인천공항 패널, 출처 쪽.
+지도(k)에서 전국·호남 평야·제주·휴전선 접경·서울·숲 렌즈·숲 종류 확대·인천공항 패널, 출처 쪽.
 콘솔 오류를 센다. 실행: python tools/screens_12.py
 """
 import functools
@@ -38,14 +38,6 @@ def k_open(pg, base, hsh, wait=2200):
     pg.wait_for_timeout(wait)
 
 
-def y_open(pg, base, hsh, wait=2600):
-    pg.goto("about:blank")
-    pg.mouse.move(5, 895)
-    pg.goto(base + "yeojido/index.html" + hsh)
-    pg.wait_for_function('document.body.classList.contains("is-ready")', timeout=40000)
-    pg.wait_for_timeout(wait)
-
-
 def main():
     os.makedirs(SHOT, exist_ok=True)
     W = json.load(open(os.path.join(SITE, "data", "world.json"), encoding="utf-8"))
@@ -53,7 +45,7 @@ def main():
     INF = json.load(open(os.path.join(SITE, "data", "infrastructure.json"), encoding="utf-8"))
     xy = {c["name"]: (c["x"], c["y"]) for c in C}
     icn = next(i for i in INF["items"] if i["name"] == "인천공항")
-    # 확대할 곳: (이름, 도시 이름 또는 좌표, 기존판 배율 배수, 신여지도 배율)
+    # 확대할 곳: (이름, 도시 이름 또는 좌표, 배율 배수, 옛 신여지도 배율 — 쓰지 않음)
     spots = [("honam", xy["김제시"], 5, 0.85), ("jeju", ((xy["제주시"][0] + xy["서귀포시"][0]) / 2, (xy["제주시"][1] + xy["서귀포시"][1]) / 2), 4, 0.6),
              ("dmz", xy["철원군"], 4.5, 0.7), ("seoul", xy["서울"], 5, 0.85), ("forest_types_inje", xy["인제군"], 6, 1.0)]
     log = {"profile": W.get("build_profile"), "errors": {}}
@@ -67,7 +59,7 @@ def main():
         pg.on("console", lambda m: errs.append(m.text[:160]) if m.type == "error" else None)
         pg.on("response", lambda r: errs.append(f"HTTP {r.status} {r.url}") if r.status >= 400 else None)
         pg.on("requestfailed", lambda r: errs.append(f"요청 실패 {r.url} {r.failure}"))
-        # ---------- 기존판 ----------
+        # ---------- 지도 ----------
         k_open(pg, base, "")
         pg.screenshot(path=os.path.join(SHOT, "12_k_national.png"))
         mins = pg.evaluate("() => app.cam.minScale")
@@ -90,29 +82,6 @@ def main():
         pg.wait_for_timeout(400)
         pg.screenshot(path=os.path.join(SHOT, "12_k_almanac_cover.png"))
         log["errors"]["k"] = list(errs)
-        errs.clear()
-        # ---------- 신여지도 ----------
-        y_open(pg, base, "#intro=0")
-        pg.screenshot(path=os.path.join(SHOT, "12_y_national.png"))
-        for nm, (x, y), _, yz in spots:
-            y_open(pg, base, f"#v={x:.0f},{y:.0f},{yz}&intro=0", 3200)
-            if nm in ("forest_types_inje", "jeju", "dmz"):
-                pg.mouse.move(720, 450)
-                pg.wait_for_timeout(700)
-            pg.screenshot(path=os.path.join(SHOT, f"12_y_{nm}.png"))
-        y_open(pg, base, "#lens=forest&intro=0")
-        pg.screenshot(path=os.path.join(SHOT, "12_y_lens_forest.png"))
-        y_open(pg, base, "#intro=0", 1500)
-        pg.evaluate("() => app.selectItem(app.layerMap.items.find((i) => i.name === '인천공항'), {fly: true})")
-        pg.wait_for_timeout(2500)
-        pg.screenshot(path=os.path.join(SHOT, "12_y_incheon_airport.png"))
-        y_open(pg, base, "#intro=0", 1500)
-        pg.evaluate("() => app.almanac.open('terrain')")
-        pg.wait_for_timeout(1200)
-        pg.evaluate("() => { const h = [...document.querySelectorAll('h3, h4')].find((x) => /토지피복/.test(x.textContent)); if (h) h.scrollIntoView(); }")
-        pg.wait_for_timeout(400)
-        pg.screenshot(path=os.path.join(SHOT, "12_y_almanac_cover.png"))
-        log["errors"]["y"] = list(errs)
         errs.clear()
         # ---------- 출처 쪽 ----------
         for sec in ("profile", "credits"):

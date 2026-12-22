@@ -3,6 +3,7 @@
 
 import { fmtWon } from '../render/banners.js';
 import { STATE_COLORS } from '../render/terrain.js';
+import { ico, REPORT_ICON } from './icons.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 // 감사 07: 자료에서 온 글·id·숫자는 모두 esc 를 거쳐 잇는다. id 는 허용 형식만 (보고서·렌즈 id, 시도 코드, 도시 번호)
@@ -19,7 +20,8 @@ export function fmtReport(v, f) {
   if (f === 'int') return Math.round(v).toLocaleString('ko-KR');
   return String(v);
 }
-const signed = (v, f) => (f === 'pct1' && v > 0 ? '+' : '') + fmtReport(v, f);
+// 증가율 보기에만 + 를 붙인다 (고령 비율 같은 몫에는 붙이지 않는다)
+const signed = (v, m) => (m.id === 'growth' && v > 0 ? '+' : '') + fmtReport(v, m.format);
 // 값과 단위를 한 번만 (감사 20): 형식이 이미 단위를 붙였으면(%, 원) 다시 붙이지 않는다
 export function reportValueHTML(v, f, unit) {
   const t = fmtReport(v, f);
@@ -123,11 +125,11 @@ export class Report {
       <span class="val">${x.value == null ? '<span class="na">비공개</span>' : esc(fmtReport(x.value, C.unit === '원' ? 'won' : 'int'))}${x.value != null && ctot ? ` <small>${((100 * pctW(x.value)) / ctot).toFixed(1)}%</small>` : ''}</span></div>`).join('')}</div>`;
     const smax = Math.max(...m.sido.map((x) => Math.abs(pctW(x.value)))) || 1;
     const sname = (code) => (a.stateByCode.get(code) || {}).short || code;
-    const sido = m.sido.filter((x) => CODE_RE.test(String(x.code))).map((x) => `<tr data-state="${esc(x.code)}" tabindex="0" role="button" aria-label="${esc(sname(x.code))} ${x.value == null ? '자료 없음' : esc(signed(x.value, m.format))} — 시도 패널 열기"><td class="no">${esc(x.rank ?? '–')}</td><td><i style="background:${STATE_COLORS[x.code] || '#999'}"></i>${esc(sname(x.code))}${x.note ? ` <sup title="${esc(x.note)}">합</sup>` : ''}</td>
-      <td class="barc"><span class="bar"><i style="width:${x.value == null ? 0 : Math.max(0.5, (100 * Math.abs(pctW(x.value))) / smax)}%"></i></span></td><td class="num">${x.value == null ? '<span class="na">자료 없음</span>' : esc(signed(x.value, m.format))}</td></tr>`).join('');
+    const sido = m.sido.filter((x) => CODE_RE.test(String(x.code))).map((x) => `<tr data-state="${esc(x.code)}" tabindex="0" role="button" aria-label="${esc(sname(x.code))} ${x.value == null ? '자료 없음' : esc(signed(x.value, m))} — 시도 패널 열기"><td class="no">${esc(x.rank ?? '–')}</td><td><i style="background:${STATE_COLORS[x.code] || '#999'}"></i>${esc(sname(x.code))}${x.note ? ` <sup title="${esc(x.note)}">합</sup>` : ''}</td>
+      <td class="barc"><span class="bar"><i style="width:${x.value == null ? 0 : Math.max(0.5, (100 * Math.abs(pctW(x.value))) / smax)}%"></i></span></td><td class="num">${x.value == null ? '<span class="na">자료 없음</span>' : esc(signed(x.value, m))}</td></tr>`).join('');
     const cn = (id) => (a.cityById.get(id) || {}).name || id;
-    const crow = (x) => (Number.isInteger(x.id) ? `<tr data-city="${x.id}" tabindex="0" role="button" aria-label="${esc(cn(x.id))} ${esc(signed(x.value, m.format))} — 도시 패널 열기"><td class="no">${esc(x.rank)}</td><td>${esc(cn(x.id))} <small>${esc((a.stateByCode.get((a.cityById.get(x.id) || {}).sido) || {}).short || '')}</small></td>
-      <td class="num">${esc(signed(x.value, m.format))}${x.partial ? '<sup class="pm" title="부분 합: 광업이 비공개인 공표 단위의 광업 몫을 뺌">*</sup>' : ''}</td></tr>` : '');
+    const crow = (x) => (Number.isInteger(x.id) ? `<tr data-city="${x.id}" tabindex="0" role="button" aria-label="${esc(cn(x.id))} ${esc(signed(x.value, m))} — 도시 패널 열기"><td class="no">${esc(x.rank)}</td><td>${esc(cn(x.id))} <small>${esc((a.stateByCode.get((a.cityById.get(x.id) || {}).sido) || {}).short || '')}</small></td>
+      <td class="num">${esc(signed(x.value, m))}${x.partial ? '<sup class="pm" title="부분 합: 광업이 비공개인 공표 단위의 광업 몫을 뺌">*</sup>' : ''}</td></tr>` : '');
     const CR = m.cities;
     const gap = CR.bottom.length && CR.bottom[0].rank > (CR.top[CR.top.length - 1] || { rank: 0 }).rank + 1;
     const notes = [];
@@ -135,8 +137,8 @@ export class Report {
     if (CR.filtered_small) notes.push(`인구 ${esc(Number(a.nation.reports.per_capita_min_pop).toLocaleString('ko-KR'))}명 미만 도시 ${esc(CR.filtered_small)}곳은 이 순위에 넣지 않았다.`);
     if (CR.top.concat(CR.bottom).some((x) => x.partial)) notes.push('* 부분 합 (비공개 몫 제외).');
     const lens = r.lens && a.lensById.has(r.lens) ? a.lensById.get(r.lens) : null;
-    this.el.innerHTML = `<div class="rhead"><h3>${esc(r.emoji)} ${esc(r.name)} <small>${esc(r.year)} · ${esc(r.source)}</small></h3>
-        <div class="rtools"><select data-report-pick aria-label="다른 순위 보고서">${[...this.byId.values()].map((x) => `<option value="${esc(x.id)}"${x.id === r.id ? ' selected' : ''}>${esc(x.emoji)} ${esc(x.name)}</option>`).join('')}</select>${lens && ID_RE.test(lens.id) ? `<button data-lens="${esc(lens.id)}" class="lensbtn">${esc(lens.emoji)} 지도에서 보기 <small>${esc(lens.name)} 렌즈</small></button>` : ''}<button data-close title="닫기 (Esc)" class="x">×</button></div></div>
+    this.el.innerHTML = `<div class="rhead"><h3>${ico(REPORT_ICON[r.id] || 'rank')}${esc(r.name)} <small>${esc(r.year)} · ${esc(r.source)}</small></h3>
+        <div class="rtools"><select data-report-pick aria-label="다른 순위 보고서">${[...this.byId.values()].map((x) => `<option value="${esc(x.id)}"${x.id === r.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>${lens && ID_RE.test(lens.id) ? `<button data-lens="${esc(lens.id)}" class="lensbtn">${ico('map')}지도에서 보기 <small>${esc(lens.name)} 렌즈</small></button>` : ''}<button data-close title="닫기 (Esc)" aria-label="순위 보고서 닫기" class="x">${ico('close')}</button></div></div>
       <div class="rbody">
         <p class="def">${esc(r.definition)}</p>
         <div class="rnat"><em>전국</em>${reportValueHTML(r.national, r.format, r.unit)}<button type="button" class="linkbtn" data-nation>전국 보고서 패널 ›</button></div>

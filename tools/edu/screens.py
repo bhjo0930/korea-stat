@@ -186,19 +186,19 @@ def main():
         res["no_lens_list"] = pg.evaluate("({links: document.querySelectorAll('a.btn[data-edition]').length, lessons: document.querySelectorAll('details.lesson').length})")
         ctx.close()
 
-        # ---- 두 판에서 이 쪽으로, 이 쪽에서 두 판·출처로 ----
+        # ---- 이 쪽에서 지도·출처로 ----
         ctx = b.new_context(viewport={"width": 1280, "height": 800})
         pg = ctx.new_page(); errs = []; watch(pg, errs)
         ready(pg, base + "/edu/")
         res["back_links"] = pg.evaluate("[...document.querySelectorAll('.editions a, .colophon a')].map(a => a.getAttribute('href'))")
         codes = {}
-        for href in ("../", "../yeojido/", "../sources/", "content.json"):
+        for href in ("../", "../sources/", "content.json"):
             r = pg.request.get(base + "/edu/" + href); codes[href] = r.status
         res["back_status"] = codes
         if maps:
             lid = "m-03"
             pg.evaluate(f"location.hash = '#{lid}'"); pg.wait_for_timeout(300)
-            for ed, ready_js in (("classic", "window.app && window.app.layers"), ("yeojido", "window.app && window.app.layerMap")):
+            for ed, ready_js in (("classic", "window.app && window.app.layers"),):
                 try:
                     with ctx.expect_page() as np:
                         pg.click(f"#{lid} .bar a.btn[data-edition={ed}]")

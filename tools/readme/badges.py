@@ -20,7 +20,6 @@ def badge(name, label, value, color):
 
 world, cities, lenses, src = J("world"), J("cities"), J("lenses"), J("sources")
 land = sum(1 for o in world["owner"] if o is not None and o >= 0)
-badge("editions", "판", "2 · koreaciv / 신여지도", "#8a5a2b")
 badge("map", "지도", f"육각 칸 {land:,} · 도시 {len(cities)}", "#3b6e8f")
 badge("lenses", "렌즈", f"{len(lenses['lenses'])}종", "#6b5b95")
 badge("sources", "출처", f"{len(src['sources'])}건", "#7a6a3a")

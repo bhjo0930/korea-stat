@@ -1,6 +1,6 @@
 """빌드 판(profile): full(전체판, 내부 열람용 — 지금까지의 빌드 그대로) / public(공개판, 공개 배포용).
 
-build_all.py --profile public 이 환경 변수 KOREACIV_PROFILE 로 각 단계에 넘긴다. 단계를 따로 돌릴 때도 같은 변수를 쓴다.
+build_all.py --profile public 이 환경 변수 KOREA_STAT_PROFILE 로 각 단계에 넘긴다. 단계를 따로 돌릴 때도 같은 변수를 쓴다.
 공개판이 빼는 자료와 그 까닭은 아래 EXCLUDE 한 곳에만 적는다. build_sources.py 가 이것으로 sources.json 의 profile 기록을 만들고
 (출처 쪽·두 판의 연감·NOTICE.md 가 그 기록을 보인다), validate.py 가 같은 표로 빠졌는지 다시 확인한다.
 """
@@ -9,9 +9,10 @@ import os
 from pathlib import Path
 
 PROFILES = ("full", "public")
-ENV = "KOREACIV_PROFILE"
+ENV = "KOREA_STAT_PROFILE"
 SITE_DIRS = {"full": "site-internal", "public": "site"}
-INTERNAL_MARKER = ".koreaciv-internal"
+INTERNAL_MARKER = ".korea-stat-internal"
+OLD_INTERNAL_MARKER = ".koreaciv-internal"  # 이름을 바꾸기 전에 만든 내부판도 공개 검사에서 막는다
 
 
 def active(default="full"):

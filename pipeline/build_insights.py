@@ -1,4 +1,4 @@
-"""7b단계 (명세 docs/ideas/site_r3.md): 두 화면(site/·신여지도)이 함께 쓰는 빌드 계산.
+"""7b단계 (명세 docs/ideas/site_r3.md): 지도 화면(site/)이 쓰는 빌드 계산.
 
 build_phase6.py 다음, build_sources.py 앞에 돌린다. 새 자료를 받지 않고 이미 빌드된 site/data/*.json 만 읽는다. 같은 입력이면 결과가 같다.
 

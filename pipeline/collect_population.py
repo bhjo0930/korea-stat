@@ -174,10 +174,12 @@ def collect_years(j, m):
 
 if __name__ == "__main__":
     args = sys.argv[1:]
-    year, month = latest_month()
+    os.makedirs(OUT, exist_ok=True)
     if "--month" in args:
         ym = args[args.index("--month") + 1]
         year, month = int(ym[:4]), int(ym[4:])
+    else:
+        year, month = latest_month()
     groups = [a for a in args if a in ("emd", "years")] or ["emd", "years"]
     manifest = load_manifest()
     j = Jumin()

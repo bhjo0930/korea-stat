@@ -7,7 +7,7 @@
 # 시안과 작업용 파일
 /design2/
 /docs/screenshots/
-/tools/yeojido/fonts_src/
+/tools/fonts_src/
 /tools/audit/
 
 # 환경·비밀
@@ -19,6 +19,8 @@
 __pycache__/
 *.pyc
 .DS_Store
+# macOS 가 exFAT 등에서 만드는 AppleDouble 메타데이터 사본
+._*
 Thumbs.db
 
 # 작업 산출물·사본
@@ -29,7 +31,6 @@ Thumbs.db
 *~
 .idea/
 .vscode/
-/tools/yeojido/qa_result.txt
 /tools/**/qa_result*.txt
 test-results/
 playwright-report/

@@ -1,20 +1,21 @@
 // 지도 층: 불가사의·자원·발전소·항만·공항·특산·기반시설 아이콘, 국립공원 칸 테두리, 접경 띠, 도로 선(표준노드링크)·철도 선(Natural Earth 초안).
-// 아이콘은 캔버스에 도형으로 직접 그린다 (외부 그림·글꼴 없음). 종류마다 바탕 모양과 색이 다르다.
+// 아이콘은 바탕 모양(종류마다 모양과 색이 다르다) 위에 자개 그림(ui/icons.js)을 얹어 그린다.
 // 같은 칸에 여러 항목이 있으면 우선순위·값이 큰 것 하나를 그리고 나머지는 툴팁·패널 목록에 둔다.
 
 import { EDGE_CORNERS } from '../hex.js';
+import { drawIcon, KIND_ICON } from '../ui/icons.js';
 
 // 종류: 이름, 층 묶음(layer), 세부 켜고 끄기(sub), 바탕 모양, 색, 우선순위(작을수록 먼저).
 // 어느 배율부터 그리는지는 항목마다 빌드가 붙인 tier(0 전국, 1 중간, 2 가까이)와 wonders.json 의 zoom 규칙이 정한다.
 // 층 조작 5묶음(6단계): 불가사의 · 자원 · 기반시설 · 교역 · 접경. 펼치면 종류별 세부 켜고 끄기.
 export const LAYER_GROUPS = [
-  { id: 'wonders', name: '불가사의', icon: 'world_heritage', def: true,
+  { id: 'wonders', name: '불가사의', icon: 'laurel', def: true,
     subs: [['national_park', '국립공원'], ['world_heritage', '세계유산'], ['heritage_cluster', '국가유산 밀집지'], ['knowledge', '지식']] },
-  { id: 'resources', name: '자원', icon: 'industrial_national', def: true,
+  { id: 'resources', name: '자원', icon: 'plant', def: true,
     subs: [['power', '발전소'], ['dam', '댐'], ['mine', '광산'], ['industrial', '국가산단'], ['industry', '주력 업종'], ['fishport', '어항'], ['farm', '특산·농축산']] },
-  { id: 'infra', name: '기반시설', icon: 'trade_port', def: true, subs: [['lines', '도로·철도 선'], ['station', '역'], ['trade_port', '항만'], ['airport', '공항']] },
-  { id: 'trade', name: '교역', icon: 'export_hub', def: false, subs: [['routes', '교역로'], ['export_hub', '수출 거점']] },
-  { id: 'frontier', name: '접경', icon: null, def: false, subs: [['frontier', '접경지역']] },
+  { id: 'infra', name: '기반시설', icon: 'crane', def: true, subs: [['lines', '도로·철도 선'], ['station', '역'], ['trade_port', '항만'], ['airport', '공항']] },
+  { id: 'trade', name: '교역', icon: 'truck', def: false, subs: [['routes', '교역로'], ['export_hub', '수출 거점']] },
+  { id: 'frontier', name: '접경', icon: 'fence', def: false, subs: [['frontier', '접경지역']] },
 ];
 // 세부 항목의 아이콘 (조작부 그림)
 export const SUB_ICONS = { national_park: ['national_park'], world_heritage: ['world_heritage'], heritage_cluster: ['heritage_cluster'], knowledge: ['knowledge'],
@@ -78,163 +79,7 @@ export const PLACE_FROM = {
   observation: '이름이 같은 WAMIS 댐 관측소 좌표 (place_from: observation)', city: '도시 합계 — 도시 시군구의 인구 가중 중심 칸 (place_from: city)',
 };
 
-// ---------- 글리프 (반지름 r 의 바탕 안에 흰 선으로) ----------
-function glyph(ctx, kind, x, y, r) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.fillStyle = '#fffdf4';
-  ctx.strokeStyle = '#fffdf4';
-  ctx.lineWidth = Math.max(1, r * 0.14);
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-  const u = r / 10;
-  ctx.beginPath();
-  switch (kind) {
-    case 'national_park': // 소나무 두 층 + 줄기
-      ctx.moveTo(0, -7 * u); ctx.lineTo(5 * u, -1 * u); ctx.lineTo(-5 * u, -1 * u); ctx.closePath();
-      ctx.moveTo(0, -3 * u); ctx.lineTo(6.5 * u, 4 * u); ctx.lineTo(-6.5 * u, 4 * u); ctx.closePath();
-      ctx.fill();
-      ctx.fillRect(-1.2 * u, 4 * u, 2.4 * u, 3 * u);
-      break;
-    case 'world_heritage': // 지붕 + 기둥 셋 + 기단
-      ctx.moveTo(-6 * u, -2.5 * u); ctx.lineTo(0, -6.5 * u); ctx.lineTo(6 * u, -2.5 * u); ctx.closePath();
-      ctx.fill();
-      for (const dx of [-4, 0, 4]) ctx.fillRect((dx - 0.9) * u, -1.5 * u, 1.8 * u, 6 * u);
-      ctx.fillRect(-6.5 * u, 4.5 * u, 13 * u, 1.8 * u);
-      break;
-    case 'heritage_cluster': // 탑 (지붕 세 겹)
-      for (let k = 0; k < 3; k++) {
-        const yy = -5.5 * u + k * 3.6 * u, ww = (3 + k * 1.6) * u;
-        ctx.moveTo(-ww, yy + 1.4 * u); ctx.quadraticCurveTo(0, yy - 1.2 * u, ww, yy + 1.4 * u);
-      }
-      ctx.stroke();
-      ctx.fillRect(-0.9 * u, -7 * u, 1.8 * u, 13 * u);
-      ctx.fillRect(-4.5 * u, 5.5 * u, 9 * u, 1.6 * u);
-      break;
-    case 'industrial_national': // 톱니 지붕 공장 + 굴뚝
-      ctx.moveTo(-6.5 * u, 5.5 * u); ctx.lineTo(-6.5 * u, -0.5 * u); ctx.lineTo(-3 * u, -3 * u); ctx.lineTo(-3 * u, -0.5 * u);
-      ctx.lineTo(0.5 * u, -3 * u); ctx.lineTo(0.5 * u, -0.5 * u); ctx.lineTo(3.5 * u, -3 * u); ctx.lineTo(3.5 * u, -7 * u);
-      ctx.lineTo(6 * u, -7 * u); ctx.lineTo(6.5 * u, 5.5 * u); ctx.closePath();
-      ctx.fill();
-      break;
-    case 'port': // 닻
-      ctx.arc(0, -5 * u, 1.7 * u, 0, Math.PI * 2);
-      ctx.moveTo(0, -3.3 * u); ctx.lineTo(0, 6 * u);
-      ctx.moveTo(-3.5 * u, -1 * u); ctx.lineTo(3.5 * u, -1 * u);
-      ctx.moveTo(-6 * u, 1.5 * u); ctx.quadraticCurveTo(-5 * u, 6.5 * u, 0, 6 * u); ctx.quadraticCurveTo(5 * u, 6.5 * u, 6 * u, 1.5 * u);
-      ctx.stroke();
-      break;
-    case 'nuclear': // 원자 (궤도 셋)
-      for (let k = 0; k < 3; k++) {
-        ctx.save(); ctx.rotate((k * Math.PI) / 3); ctx.beginPath(); ctx.ellipse(0, 0, 6.5 * u, 2.4 * u, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
-      }
-      ctx.beginPath(); ctx.arc(0, 0, 1.6 * u, 0, Math.PI * 2); ctx.fill();
-      break;
-    case 'dam': // 물결
-      for (const yy of [-2.5, 2.5]) { ctx.moveTo(-6 * u, yy * u); ctx.quadraticCurveTo(-3 * u, (yy - 2.5) * u, 0, yy * u); ctx.quadraticCurveTo(3 * u, (yy + 2.5) * u, 6 * u, yy * u); }
-      ctx.stroke();
-      break;
-    case 'airport': // 비행기
-      ctx.moveTo(0, -7 * u); ctx.lineTo(1.3 * u, -2 * u); ctx.lineTo(7 * u, 1 * u); ctx.lineTo(7 * u, 2.5 * u); ctx.lineTo(1.3 * u, 1 * u);
-      ctx.lineTo(1 * u, 5 * u); ctx.lineTo(3 * u, 6.5 * u); ctx.lineTo(-3 * u, 6.5 * u); ctx.lineTo(-1 * u, 5 * u); ctx.lineTo(-1.3 * u, 1 * u);
-      ctx.lineTo(-7 * u, 2.5 * u); ctx.lineTo(-7 * u, 1 * u); ctx.lineTo(-1.3 * u, -2 * u); ctx.closePath();
-      ctx.fill();
-      break;
-    case 'power_coal': // 굴뚝 둘 + 연기
-      ctx.fillRect(-5 * u, -1 * u, 3 * u, 7 * u); ctx.fillRect(1 * u, -3 * u, 3 * u, 9 * u);
-      ctx.fill();
-      ctx.beginPath(); ctx.arc(-1.5 * u, -4.5 * u, 2 * u, 0, Math.PI * 2); ctx.arc(3 * u, -6.5 * u, 1.6 * u, 0, Math.PI * 2); ctx.fill();
-      break;
-    case 'power_gas': case 'power_oil': // 불꽃
-      ctx.moveTo(0, -7 * u); ctx.quadraticCurveTo(6 * u, -1 * u, 4 * u, 3.5 * u); ctx.quadraticCurveTo(2.5 * u, 7 * u, 0, 7 * u);
-      ctx.quadraticCurveTo(-2.5 * u, 7 * u, -4 * u, 3.5 * u); ctx.quadraticCurveTo(-5 * u, -0.5 * u, -1 * u, -3 * u);
-      ctx.quadraticCurveTo(0.5 * u, -1 * u, 0, -7 * u); ctx.closePath(); ctx.fill();
-      break;
-    case 'power_hydro': // 물방울
-      ctx.moveTo(0, -7 * u); ctx.quadraticCurveTo(6 * u, 0, 5 * u, 2.5 * u); ctx.arc(0, 2.5 * u, 5 * u, 0, Math.PI); ctx.quadraticCurveTo(-6 * u, 0, 0, -7 * u);
-      ctx.fill();
-      break;
-    case 'power_solar': // 해
-      ctx.arc(0, 0, 3 * u, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath();
-      for (let k = 0; k < 8; k++) { const a = (Math.PI / 4) * k; ctx.moveTo(Math.cos(a) * 4.6 * u, Math.sin(a) * 4.6 * u); ctx.lineTo(Math.cos(a) * 7 * u, Math.sin(a) * 7 * u); }
-      ctx.stroke();
-      break;
-    case 'power_wind': // 풍차 날개 셋 + 기둥
-      ctx.moveTo(0, -1 * u); ctx.lineTo(0, 7 * u);
-      for (let k = 0; k < 3; k++) { const a = -Math.PI / 2 + (2 * Math.PI / 3) * k; ctx.moveTo(0, -1 * u); ctx.lineTo(Math.cos(a) * 6.5 * u, -1 * u + Math.sin(a) * 6.5 * u); }
-      ctx.stroke();
-      break;
-    case 'trade_port': // 배
-      ctx.moveTo(-7 * u, 1 * u); ctx.lineTo(7 * u, 1 * u); ctx.lineTo(4.5 * u, 5.5 * u); ctx.lineTo(-4.5 * u, 5.5 * u); ctx.closePath(); ctx.fill();
-      ctx.fillRect(-4 * u, -3 * u, 3.4 * u, 3.4 * u); ctx.fillRect(0.4 * u, -3 * u, 3.4 * u, 3.4 * u); ctx.fillRect(-1.8 * u, -6.6 * u, 3.4 * u, 3.4 * u);
-      break;
-    case 'gi': // 별
-      for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + (Math.PI / 5) * k, rr = (k % 2 ? 3 : 7) * u; if (k) ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); else ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); }
-      ctx.closePath(); ctx.fill();
-      break;
-    case 'rice': // 벼 이삭
-      ctx.moveTo(0, 7 * u); ctx.quadraticCurveTo(0.5 * u, -1 * u, 4 * u, -6 * u); ctx.stroke();
-      for (const [x0, y0] of [[1.2, 1], [2.2, -2], [3.4, -4.8]]) {
-        ctx.beginPath(); ctx.ellipse((x0 - 2.2) * u, y0 * u, 1.3 * u, 2.4 * u, -0.6, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.ellipse((x0 + 1.6) * u, (y0 + 1.2) * u, 1.3 * u, 2.4 * u, 0.6, 0, Math.PI * 2); ctx.fill();
-      }
-      break;
-    case 'cattle': // 소 머리 (뿔)
-      ctx.arc(0, 1 * u, 4 * u, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(-3.5 * u, -2 * u); ctx.quadraticCurveTo(-7 * u, -3 * u, -6.5 * u, -6.5 * u); ctx.moveTo(3.5 * u, -2 * u); ctx.quadraticCurveTo(7 * u, -3 * u, 6.5 * u, -6.5 * u); ctx.stroke();
-      break;
-    case 'pigs': // 돼지 코
-      ctx.arc(0, 0, 5.5 * u, 0, Math.PI * 2); ctx.stroke();
-      ctx.beginPath(); ctx.ellipse(0, 1 * u, 3.2 * u, 2.3 * u, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#c97c86'; ctx.beginPath(); ctx.arc(-1.2 * u, 1 * u, 0.8 * u, 0, Math.PI * 2); ctx.arc(1.2 * u, 1 * u, 0.8 * u, 0, Math.PI * 2); ctx.fill();
-      break;
-    case 'knowledge': // 펼친 책
-      ctx.moveTo(0, -3.5 * u); ctx.quadraticCurveTo(-3.5 * u, -6 * u, -7 * u, -4.5 * u); ctx.lineTo(-7 * u, 4.5 * u); ctx.quadraticCurveTo(-3.5 * u, 3 * u, 0, 5.5 * u);
-      ctx.quadraticCurveTo(3.5 * u, 3 * u, 7 * u, 4.5 * u); ctx.lineTo(7 * u, -4.5 * u); ctx.quadraticCurveTo(3.5 * u, -6 * u, 0, -3.5 * u); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = '#3f63b8'; ctx.beginPath(); ctx.moveTo(0, -3.5 * u); ctx.lineTo(0, 5.5 * u); ctx.stroke();
-      break;
-    case 'mine': // 곡괭이
-      ctx.moveTo(-6 * u, -3 * u); ctx.quadraticCurveTo(0, -8 * u, 6 * u, -3 * u); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(0, -5.3 * u); ctx.lineTo(0, 7 * u); ctx.lineWidth = Math.max(1.4, r * 0.2); ctx.stroke();
-      break;
-    case 'ind_c19': // 기름통
-      ctx.roundRect(-4.5 * u, -6 * u, 9 * u, 12 * u, 2 * u); ctx.fill();
-      ctx.fillStyle = '#3b3a36'; ctx.fillRect(-4.5 * u, -2.2 * u, 9 * u, 1.2 * u); ctx.fillRect(-4.5 * u, 1.8 * u, 9 * u, 1.2 * u);
-      break;
-    case 'ind_c20': // 플라스크
-      ctx.moveTo(-1.6 * u, -6.5 * u); ctx.lineTo(1.6 * u, -6.5 * u); ctx.lineTo(1.6 * u, -1.5 * u); ctx.lineTo(6 * u, 6 * u); ctx.lineTo(-6 * u, 6 * u); ctx.lineTo(-1.6 * u, -1.5 * u);
-      ctx.closePath(); ctx.fill();
-      break;
-    case 'ind_c24': // 쇳덩이 (사다리꼴 둘)
-      ctx.moveTo(-6.5 * u, 6 * u); ctx.lineTo(-4.5 * u, 1 * u); ctx.lineTo(-0.5 * u, 1 * u); ctx.lineTo(1.5 * u, 6 * u); ctx.closePath();
-      ctx.moveTo(-0.5 * u, 6 * u); ctx.lineTo(1.5 * u, 1 * u); ctx.lineTo(5 * u, 1 * u); ctx.lineTo(7 * u, 6 * u); ctx.closePath();
-      ctx.moveTo(-3.5 * u, 0 * u); ctx.lineTo(-1.5 * u, -5 * u); ctx.lineTo(2.5 * u, -5 * u); ctx.lineTo(4.5 * u, 0 * u); ctx.closePath(); ctx.fill();
-      break;
-    case 'ind_c26': // 반도체 칩
-      ctx.fillRect(-4 * u, -4 * u, 8 * u, 8 * u);
-      for (const t of [-2.5, 0, 2.5]) { ctx.fillRect(-7 * u, (t - 0.6) * u, 2.4 * u, 1.2 * u); ctx.fillRect(4.6 * u, (t - 0.6) * u, 2.4 * u, 1.2 * u); ctx.fillRect((t - 0.6) * u, -7 * u, 1.2 * u, 2.4 * u); ctx.fillRect((t - 0.6) * u, 4.6 * u, 1.2 * u, 2.4 * u); }
-      break;
-    case 'ind_c30': // 자동차
-      ctx.moveTo(-7 * u, 3 * u); ctx.lineTo(-7 * u, 0); ctx.lineTo(-4 * u, -1 * u); ctx.lineTo(-2 * u, -4.5 * u); ctx.lineTo(3 * u, -4.5 * u); ctx.lineTo(5 * u, -1 * u); ctx.lineTo(7 * u, 0); ctx.lineTo(7 * u, 3 * u); ctx.closePath(); ctx.fill();
-      ctx.beginPath(); ctx.arc(-3.8 * u, 3.6 * u, 2 * u, 0, Math.PI * 2); ctx.arc(3.8 * u, 3.6 * u, 2 * u, 0, Math.PI * 2); ctx.fill();
-      break;
-    case 'ind_c31': // 배와 크레인
-      ctx.moveTo(-7 * u, 2 * u); ctx.lineTo(7 * u, 2 * u); ctx.lineTo(4.5 * u, 6.5 * u); ctx.lineTo(-4.5 * u, 6.5 * u); ctx.closePath(); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(-3 * u, 1.5 * u); ctx.lineTo(-3 * u, -6.5 * u); ctx.lineTo(5 * u, -6.5 * u); ctx.moveTo(4 * u, -6.5 * u); ctx.lineTo(4 * u, -2 * u); ctx.stroke();
-      break;
-    case 'export_hub': // 컨테이너 + 오른쪽 위 화살표
-      ctx.fillRect(-6.5 * u, -0.5 * u, 9 * u, 6.5 * u);
-      ctx.moveTo(0, -1.5 * u); ctx.lineTo(6 * u, -6.5 * u); ctx.moveTo(1.5 * u, -6.5 * u); ctx.lineTo(6 * u, -6.5 * u); ctx.lineTo(6 * u, -2 * u); ctx.stroke();
-      ctx.strokeStyle = '#0e7f8a'; ctx.lineWidth = Math.max(0.8, r * 0.08); ctx.beginPath();
-      for (const x of [-4, -1.5, 0.5]) { ctx.moveTo(x * u, 0.8 * u); ctx.lineTo(x * u, 4.8 * u); }
-      ctx.stroke();
-      break;
-    default:
-  }
-  ctx.restore();
-}
-
+// ---------- 배지 ----------
 function badgePath(ctx, shape, x, y, r) {
   ctx.beginPath();
   if (shape === 'diamond') {
@@ -258,8 +103,9 @@ export function iconURL(kind, hsr = false) {
   const key = kind + (hsr ? 'h' : '');
   if (iconCache.has(key)) return iconCache.get(key);
   const cv = document.createElement('canvas');
-  cv.width = cv.height = 36;
+  cv.width = cv.height = 72;
   const ctx = cv.getContext('2d');
+  ctx.scale(2, 2);
   drawBadge(ctx, kind, 18, 18, kind === 'station' ? (hsr ? 7 : 5) : 13, hsr);
   const url = cv.toDataURL();
   iconCache.set(key, url);
@@ -283,19 +129,19 @@ export function drawBadge(ctx, kind, x, y, r, hsr = false, sel = false) {
       ctx.fillStyle = K.color;
       ctx.fill();
     }
-    if (sel) { ctx.strokeStyle = '#ffd34d'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r + 3, 0, Math.PI * 2); ctx.stroke(); }
+    if (sel) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r + 3, 0, Math.PI * 2); ctx.stroke(); }
     return;
   }
   badgePath(ctx, K.shape, x, y + 1.2, r + 1.4);
-  ctx.fillStyle = 'rgba(12,10,8,0.55)';
+  ctx.fillStyle = 'rgba(8,9,12,0.62)';
   ctx.fill();
   badgePath(ctx, K.shape, x, y, r);
   ctx.fillStyle = K.color;
   ctx.fill();
   ctx.lineWidth = sel ? 2.4 : 1.4;
-  ctx.strokeStyle = sel ? '#ffd34d' : 'rgba(255,250,235,0.92)';
+  ctx.strokeStyle = sel ? '#ffffff' : 'rgba(226,240,234,0.85)';
   ctx.stroke();
-  glyph(ctx, kind, x, y, r * 0.86);
+  drawIcon(ctx, KIND_ICON[kind], x, y, r * (K.shape === 'diamond' ? 1.4 : 1.55));
 }
 
 export class LayerRenderer {
@@ -791,7 +637,7 @@ export class LayerRenderer {
         ctx.fillStyle = p.sel ? '#6a4c0c' : '#22336b';
         ctx.fill();
         ctx.lineWidth = 1;
-        ctx.strokeStyle = p.sel ? '#ffd34d' : 'rgba(255,250,235,0.9)';
+        ctx.strokeStyle = p.sel ? '#ffffff' : 'rgba(255,250,235,0.9)';
         ctx.stroke();
         ctx.fillStyle = '#fff';
         ctx.textBaseline = 'middle';

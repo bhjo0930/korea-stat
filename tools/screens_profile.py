@@ -33,7 +33,7 @@ def shoot(br, base, prof, log):
     pg = ctx.new_page()
     pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
     pg.on("console", lambda m: errs.append(m.text[:160]) if m.type == "error" else None)
-    # 1. 전국 화면 (기존판)
+    # 1. 전국 화면
     pg.goto(base + "index.html")
     pg.wait_for_function("window.app && window.app.layerR && window.app.layers", timeout=40000)
     pg.keyboard.press("Escape")
@@ -55,11 +55,6 @@ def shoot(br, base, prof, log):
     pg.wait_for_timeout(400)
     pg.screenshot(path=os.path.join(SHOT, f"10_{prof}_city_panel.png"))
     housing = pg.evaluate("() => [...document.querySelectorAll('#panel .kv.econ > div')].filter((x) => /아파트/.test(x.innerText)).map((x) => x.innerText.replace(/\\s+/g, ' ')).slice(0, 3)")
-    # 4. 신여지도 전국 화면
-    pg.goto(base + "yeojido/index.html#intro=0")
-    pg.wait_for_function("window.app && window.app.layerMap", timeout=40000)
-    pg.wait_for_timeout(2500)
-    pg.screenshot(path=os.path.join(SHOT, f"10_{prof}_yeojido_national.png"))
     # 5. 출처 쪽의 '이 판' 안내
     pg.goto(base + "sources/index.html#profile")
     pg.wait_for_selector("body.is-ready", timeout=20000)

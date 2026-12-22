@@ -10,6 +10,7 @@ import { LensScale, formatValue } from '../render/lens.js';
 import { TERRAIN_KEY } from './lensbar.js';
 import { KINDS } from '../render/layers.js';
 import { SITE_NAME, SITE_URL } from '../config.js';
+import { drawIcon, ico, lensIcon } from './icons.js';
 
 export const PRESETS = { square: { W: 1200, H: 1200, label: '정사각 1:1' }, wide: { W: 1600, H: 900, label: '와이드 16:9' } };
 const CREDIT_FONT = 11.5, CREDIT_LH = 15, PAD = 28;
@@ -19,7 +20,7 @@ const FONT = '"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",
 export function siteLabel() {
   if (SITE_URL) return `${SITE_NAME} · ${SITE_URL}`;
   const h = location.hostname;
-  if (!h || h === 'localhost' || h === '127.0.0.1' || location.protocol === 'file:') return `${SITE_NAME} · 연감(📖)에 전체 출처·이용허락 수록`;
+  if (!h || h === 'localhost' || h === '127.0.0.1' || location.protocol === 'file:') return `${SITE_NAME} · 연감에 전체 출처·이용허락 수록`;
   let u = (location.host + location.pathname).replace(/index\.html$/, '');
   if (u.length > 48) u = u.slice(0, 47) + '…';
   return `${SITE_NAME} · ${u}`;
@@ -94,9 +95,9 @@ export class Share {
   toggle(btn) {
     if (this.isOpen()) return this.close(false);
     this.app.help.close();
-    this.el.innerHTML = `<button type="button" role="menuitem" data-act="link">🔗 지금 화면 링크 복사</button>
-      <button type="button" role="menuitem" data-act="png-square">🖼️ 그림 내려받기 — 정사각 1:1 <small>1200×1200 · 전국 화면에 알맞음</small></button>
-      <button type="button" role="menuitem" data-act="png">🖼️ 그림 내려받기 — 와이드 16:9 <small>1600×900 · 확대·가로 구간에 알맞음</small></button>`;
+    this.el.innerHTML = `<button type="button" role="menuitem" data-act="link">${ico('link')}<span>지금 화면 링크 복사</span></button>
+      <button type="button" role="menuitem" data-act="png-square">${ico('image')}<span>그림 내려받기 — 정사각 1:1 <small>1200×1200 · 전국 화면에 알맞음</small></span></button>
+      <button type="button" role="menuitem" data-act="png">${ico('image')}<span>그림 내려받기 — 와이드 16:9 <small>1600×900 · 확대·가로 구간에 알맞음</small></span></button>`;
     const r = btn.getBoundingClientRect();
     this.el.style.top = `${r.bottom + 6}px`;
     this.el.style.right = `${Math.max(6, window.innerWidth - r.right)}px`;
@@ -203,7 +204,7 @@ export class Share {
     }
     const lyk = this.layerKeys();
     if (lyk.length) { out.push({ text: `지도 층: ${this.creditParts(lyk).join(' · ')}` }); used.push(...lyk); }
-    for (const x of this.srcRecords(used)) if (x.restriction_short) out.push({ text: `⚠ ${x.restriction_short}`, warn: true });
+    for (const x of this.srcRecords(used)) if (x.restriction_short) out.push({ text: `주의: ${x.restriction_short}`, warn: true });
     out.push({ text: `전체 출처·이용허락 목록: ${SITE_URL ? site : SITE_NAME} › ${A.full_list}` });
     return out;
   }
@@ -233,7 +234,7 @@ export class Share {
     const a = this.app, lens = a.lens, W = P.W, sq = P === PRESETS.square;
     let steps = null, cols = 4, rows = 2, cat = false;
     if (lens) {
-      steps = new LensScale(lens).legend(formatValue);
+      steps = new LensScale(a.viewLens || lens).legend(formatValue);
       cat = lens.scale === 'bins' || lens.scale === 'category';
       if (cat) { cols = steps.length <= 8 ? 4 : 5; rows = Math.ceil(steps.length / cols); }
     }
@@ -284,10 +285,13 @@ export class Share {
   band(ctx, lay, P) {
     const a = this.app, lens = a.lens, y0 = lay.maph, W = P.W, sq = lay.sq;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = '#141822';
+    ctx.fillStyle = '#0e0f14';
     ctx.fillRect(0, y0, W, lay.band);
-    ctx.fillStyle = '#d8b25a';
-    ctx.fillRect(0, y0, W, 2);
+    // 자개 띠
+    const ng = ctx.createLinearGradient(0, 0, W, 0);
+    ['#cfe9e2', '#8fc4cf', '#e3c3d6', '#efe6d6', '#9fd8c8', '#bcbfe6', '#cfe9e2'].forEach((c, k, L) => ng.addColorStop(k / (L.length - 1), c));
+    ctx.fillStyle = ng;
+    ctx.fillRect(0, y0, W, 3);
     ctx.textBaseline = 'alphabetic';
     ctx.textAlign = 'left';
     // 오른쪽: 기준 시점 · 사이트 표기 (먼저 재서 제목이 겹치지 않게)
@@ -300,13 +304,14 @@ export class Share {
     const rightW = Math.max(vw, sw);
     // 제목 (오른쪽 글과 24px 띄움, 넘치면 말줄임)
     const titleMax = sq ? Math.min(760, W - 2 * PAD - rightW - 24) : 540;
-    ctx.fillStyle = '#f6e7b8';
+    drawIcon(ctx, lens ? lensIcon(lens) : 'map', PAD + 17, y0 + 36, 38);
+    ctx.fillStyle = '#f2f5f1';
     ctx.font = `700 30px ${FONT}`;
-    const title = ellipsize(ctx, this.title(), titleMax);
-    ctx.fillText(title, PAD, y0 + 46);
+    const title = ellipsize(ctx, this.title(), titleMax - 46);
+    ctx.fillText(title, PAD + 46, y0 + 46);
     ctx.fillStyle = '#a69f8e';
     ctx.font = `400 15px ${FONT}`;
-    const sub = lens ? `${lens.emoji} ${lens.unit} · 어디서 센 값: ${lens.basis ?? '–'}` : '기복·피복·물';
+    const sub = lens ? `${lens.unit} · 어디서 센 값: ${lens.basis ?? '–'}` : '기복·피복·물';
     ctx.fillText(ellipsize(ctx, sub, titleMax), PAD + 2, y0 + 72);
     const sel = a.selItem ? `${KINDS[a.selItem.kind] ? KINDS[a.selItem.kind].label : ''}` : '';
     if (sel && !sq) ctx.fillText(sel, PAD + 2, y0 + 96);
@@ -314,7 +319,7 @@ export class Share {
     ctx.fillStyle = '#e6dfcf';
     ctx.font = `600 16px ${FONT}`;
     ctx.fillText(vint, W - PAD, y0 + 42);
-    ctx.fillStyle = '#d8b25a';
+    ctx.fillStyle = '#a9ded4';
     ctx.font = `700 ${sq ? 15 : 18}px ${FONT}`;
     ctx.fillText(site, W - PAD, y0 + 70);
     ctx.textAlign = 'left';
@@ -398,7 +403,7 @@ export class Share {
       a.toast('그림을 만들지 못했습니다. 화면을 축소하거나 다시 시도해 주세요.');
       return null;
     }
-    const name = `koreaciv-${this.title().replace(/[\s·/\\:*?"<>|]+/g, '_')}-${preset === 'square' ? '1x1' : '16x9'}.png`;
+    const name = `korea-stat-${this.title().replace(/[\s·/\\:*?"<>|]+/g, '_')}-${preset === 'square' ? '1x1' : '16x9'}.png`;
     this.lastBlob = { size: blob.size, type: blob.type, name };
     const touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
     const ua = navigator.userAgent || '';

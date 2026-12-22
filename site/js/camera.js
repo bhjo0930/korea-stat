@@ -20,12 +20,14 @@ export class Camera {
     this.vh = vh;
     this.insets = insets || { top: 0, bottom: 0, left: 0, right: 0 };
     const I = this.insets;
-    // 전국(관심 범위)이 띠 사이에 드는 수준이 최소, 칸 하나(꼭짓점 사이 2R)가 약 60 px 인 수준이 최대
+    // 전국(관심 범위)이 띠 사이에 드는 수준이 최소, 가는 칸(지금 칸의 1/9 반지름)의 지름이 약 28 px 인 수준이 최대.
+    // 도시·시도로 날아갈 때는 칸 하나가 약 60 px 인 cityScale 을 기준으로 한다 (읍면동 단계 전의 최대 배율)
     const f = focus || { x0: 0, y0: 0, x1: this.worldW, y1: this.worldH };
     this.focus = f;
     const aw = Math.max(100, vw - I.left - I.right), ah = Math.max(100, vh - I.top - I.bottom);
     this.minScale = Math.min(aw / (f.x1 - f.x0), ah / (f.y1 - f.y0)) * 0.98;
-    this.maxScale = 60 / (2 * this.hexR);
+    this.cityScale = 60 / (2 * this.hexR);
+    this.maxScale = 252 / (2 * this.hexR);
     this.clamp();
   }
 

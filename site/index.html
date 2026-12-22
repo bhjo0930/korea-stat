@@ -3,14 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>koreaciv — 대한민국 전략 지도</title>
+  <title>korea-stat — 대한민국 전략 지도</title>
   <meta name="description" content="대한민국을 4X 전략 게임 헥스 지도로. 모든 숫자는 공공데이터에서 나온다.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 29 9.5v13L16 30 3 22.5v-13z' fill='%23d8b25a'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#0d0e13">
+  <link rel="icon" href="img/favicon.png" type="image/png">
+  <link rel="preload" href="img/icons.webp" as="image">
+  <link rel="preload" href="img/tiles.webp" as="image">
+  <link rel="preload" href="img/ground.webp" as="image">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <div id="loading">지도를 펼치는 중…</div>
-  <canvas id="map" aria-label="대한민국 헥스 지도"></canvas>
+  <a class="skip" href="#places">도시 목록으로 건너뛰기</a>
+  <div id="loading"><i class="mark" aria-hidden="true"></i><b>korea-stat</b><span>대한민국 전략 지도</span><i class="sheen" aria-hidden="true"></i><small>지도를 펼치는 중…</small></div>
+  <canvas id="map" tabindex="-1" aria-label="대한민국 헥스 지도"></canvas>
   <header id="topbar"></header>
   <aside id="panel" hidden></aside>
   <div id="legend"></div>
@@ -27,6 +32,7 @@
   <div id="fnpop" hidden role="note"></div>
   <div id="toast" hidden role="status"></div>
   <div id="loadwarn" hidden role="alert"></div>
+  <nav id="places" aria-label="도시 목록 (지도를 글로 읽기)"></nav>
   <div id="a11y-status" class="sr-only" role="status" aria-live="polite"></div>
   <script type="module" src="js/main.js"></script>
 </body>

@@ -8,7 +8,7 @@ from pathlib import Path
 
 from lib import profile
 
-INTERNAL_NAMES = {profile.INTERNAL_MARKER, profile.SITE_DIRS["full"], "site_data_full"}
+INTERNAL_NAMES = {profile.INTERNAL_MARKER, profile.OLD_INTERNAL_MARKER, profile.SITE_DIRS["full"], "site_data_full"}
 INTERNAL_NOTICE_HEADING = f"## 이 판: {profile.NAME['full']} (`full`)"
 
 
@@ -50,6 +50,8 @@ def verify_public(root):
             path = Path(directory) / name
             if name.casefold() in INTERNAL_NAMES:
                 raise ValueError(f"내부용 산출물: {path.relative_to(root)}")
+            if name.startswith("._") or name.casefold() == ".ds_store":
+                raise ValueError(f"macOS 메타데이터 파일: {path.relative_to(root)}")
             info = path.lstat()
             regular = stat.S_ISREG(info.st_mode) and info.st_nlink == 1
             if not (stat.S_ISDIR(info.st_mode) or regular) or path.resolve() != path:

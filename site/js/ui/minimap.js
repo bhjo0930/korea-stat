@@ -1,6 +1,7 @@
-// 미니맵: 시도 색으로 칠한 작은 지도 + 지금 보이는 범위. 누르거나 끌면 그곳으로 이동.
+// 미니맵: 시도 색으로 칠한 작은 지도 + 지금 보이는 범위. 누르거나 끌면 그곳으로 이동. 왼쪽에 확대·축소·전국 보기 단추.
 
 import { STATE_COLORS } from '../render/terrain.js';
+import { icoEl } from './icons.js';
 
 export class Minimap {
   constructor(app) {
@@ -9,6 +10,22 @@ export class Minimap {
     this.cv = this.wrap.querySelector('canvas');
     this.ctx = this.cv.getContext('2d');
     this.base = null;
+    const zoom = document.createElement('div');
+    zoom.className = 'zoom';
+    for (const [name, label, fn] of [
+      ['plus', '확대 ( + )', () => app.flyTo(app.cam.x, app.cam.y, app.cam.scale * 1.6, 250)],
+      ['minus', '축소 ( − )', () => app.flyTo(app.cam.x, app.cam.y, app.cam.scale / 1.6, 250)],
+      ['compass', '전국 보기', () => app.flyHome()],
+    ]) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.title = label;
+      b.setAttribute('aria-label', label);
+      b.append(icoEl(name));
+      b.addEventListener('click', fn);
+      zoom.append(b);
+    }
+    this.wrap.prepend(zoom);
     const go = (e) => {
       const r = this.cv.getBoundingClientRect();
       const f = app.focus;
@@ -27,7 +44,7 @@ export class Minimap {
 
   draw() {
     const a = this.app, f = a.focus, G = a.grid, w = a.world;
-    const W = 168, H = Math.round((W * (f.y1 - f.y0)) / (f.x1 - f.x0));
+    const W = 184, H = Math.round((W * (f.y1 - f.y0)) / (f.x1 - f.x0));
     const dpr = a.dpr || 1;
     this.cv.width = W * dpr;
     this.cv.height = H * dpr;
@@ -35,11 +52,12 @@ export class Minimap {
     this.cv.style.height = H + 'px';
     this.W = W;
     this.H = H;
+    document.documentElement.style.setProperty('--mini-h', `${H}px`);
     const b = document.createElement('canvas');
     b.width = W * dpr;
     b.height = H * dpr;
     const c = b.getContext('2d');
-    c.fillStyle = '#1b3e63';
+    c.fillStyle = '#0f2236';
     c.fillRect(0, 0, b.width, b.height);
     const s = (W * dpr) / (f.x1 - f.x0);
     for (let i = 0; i < G.n; i++) {
@@ -61,10 +79,10 @@ export class Minimap {
     c.drawImage(this.base, 0, 0);
     const v = a.cam.view();
     const sx = (this.W * dpr) / (f.x1 - f.x0);
-    c.strokeStyle = '#fff3c4';
+    c.strokeStyle = '#f2fbf6';
     c.lineWidth = 1.5 * dpr;
     c.strokeRect((v.x0 - f.x0) * sx, (v.y0 - f.y0) * sx, (v.x1 - v.x0) * sx, (v.y1 - v.y0) * sx);
-    c.fillStyle = 'rgba(255,243,196,0.12)';
+    c.fillStyle = 'rgba(226,247,240,0.14)';
     c.fillRect((v.x0 - f.x0) * sx, (v.y0 - f.y0) * sx, (v.x1 - v.x0) * sx, (v.y1 - v.y0) * sx);
   }
 }

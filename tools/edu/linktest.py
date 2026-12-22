@@ -1,5 +1,5 @@
 """교육 쪽의 '지도에서 열기' 링크 점검: python tools/edu/linktest.py [content.json 경로] [--shots DIR] [--only id,id]
-site/ 를 임시 서버로 띄워 링크마다 두 판(기존판·신여지도)을 머리 없는 브라우저로 열고, 열린 상태(렌즈·선택·층·카메라)를
+site/ 를 임시 서버로 띄워 링크마다 지도(korea-stat)를 머리 없는 브라우저로 열고, 열린 상태(렌즈·선택·층·카메라)를
 해시가 뜻한 상태와 견준다. 결과는 표준 출력과 tools/edu/linktest_result.json 에 적는다. 자료를 고치지 않는다.
 """
 import functools, http.server, json, os, socketserver, sys, threading
@@ -24,14 +24,14 @@ def serve():
 
 
 def collect(content):
-    """content.json 에서 (id, 판별 해시)를 모두 모은다. 해시는 두 판에 같은 것을 넘긴다 (수업안이 editions 로 판을 좁히면 그 판만).
-    옛 초안 꼴(links: {classic, yeojido})도 읽는다."""
+    """content.json 에서 (id, {판: 해시})를 모두 모은다. 판은 content.json 의 editions 표(지금은 classic = korea-stat 하나)다.
+    옛 초안 꼴(links: {classic: 해시})도 읽는다."""
     out = []
     def add(i, h, eds=None):
         if isinstance(h, dict):
             out.append((i, h))
         elif h:
-            out.append((i, {e: h for e in (eds or ("classic", "yeojido"))}))
+            out.append((i, {e: h for e in (eds or ("classic",))}))
     for j, x in enumerate(content.get("start", {}).get("steps", []) if isinstance(content.get("start"), dict) else []):
         add(f"start{j + 1}", x.get("hash"))
     for l in content.get("lessons", []):
@@ -53,17 +53,10 @@ STATE_JS = {
         item: a.selItem ? a.selItem.id : null, route: a.selRoute ? a.selRoute.id : null,
         mode: a.panel && a.panel.mode || null, tab: a.panelTab || null,
         ly: Object.keys(a.layerOn).filter(k => a.layerOn[k]).sort(), hide: [...a.subOff].sort(),
-        cam: [Math.round(a.cam.x), Math.round(a.cam.y), +a.cam.scale.toFixed(3)], layers: !!a.layers, intro: false, report: null }; }""",
-    "yeojido": """() => { const a = window.app; if (!a) return null; const s = a.sel || {}; return {
-        lens: a.lens ? a.lens.id : null, city: s.type === 'city' ? s.id : null, state: s.type === 'state' ? s.id : null,
-        item: s.type === 'item' ? s.id : null, route: s.type === 'route' ? s.id : null,
-        mode: s.type || null, tab: null,
-        ly: Object.keys(a.layerOn).filter(k => a.layerOn[k]).sort(), hide: [...a.subOff].sort(),
-        cam: [Math.round(a.cam.x), Math.round(a.cam.y), +a.cam.scale.toFixed(3)], layers: !!a.layerMap, intro: !!a.introOn,
-        report: a.masthead && a.masthead.reportId ? a.masthead.reportId() : null }; }""",
+        cam: [Math.round(a.cam.x), Math.round(a.cam.y), +a.cam.scale.toFixed(3)], layers: !!a.layers }; }""",
 }
 DEFAULT_LY = ["infra", "resources", "wonders"]
-PATH = {"classic": "/", "yeojido": "/yeojido/"}
+PATH = {"classic": "/"}
 
 
 def expect(h, lens_ids):
@@ -93,13 +86,8 @@ def check(ed, e, st):
         k, v = e["target"]
         if st.get(k) != v:
             bad.append(f"선택 {k}={st.get(k)} ≠ {v}")
-    elif e.get("report") and e["report"] != "0":
-        if ed == "yeojido":
-            want = "nation" if e["report"] == "1" else e["report"]
-            got = st["mode"] if e["report"] == "1" else st["report"]
-            if got != want:
-                bad.append(f"보고서 {got} ≠ {want}")
-        elif e["report"] == "1" and st["mode"] != "nation":
+    elif e.get("report") == "1":
+        if st["mode"] != "nation":
             bad.append(f"보고서 mode={st['mode']}")
     elif any(st.get(k) is not None for k in ("city", "state", "item", "route")):
         bad.append("뜻하지 않은 선택")
@@ -107,8 +95,6 @@ def check(ed, e, st):
         bad.append(f"층 {st['ly']} ≠ {e['ly']}")
     if sorted(set(st["hide"])) != sorted(set(e["hide"])):
         bad.append(f"끈 세부 {st['hide']} ≠ {e['hide']}")
-    if st["intro"]:
-        bad.append("표지가 지도를 가림")
     if e["v"] and (abs(st["cam"][2] - e["v"][2]) > 0.002):
         bad.append(f"축척 {st['cam'][2]} ≠ {e['v'][2]}")
     return bad
@@ -136,7 +122,7 @@ def main():
         os.makedirs(shots, exist_ok=True)
     with sync_playwright() as p:
         b = p.chromium.launch()
-        for ed in ("classic", "yeojido"):
+        for ed in PATH:
             ctx = b.new_context(viewport={"width": 1280, "height": 800})
             for lid, lk in links:
                 h = lk.get(ed)
@@ -147,7 +133,7 @@ def main():
                 pg.on("pageerror", lambda e, errs=errs: errs.append("PAGEERROR " + str(e)))
                 pg.goto(base + PATH[ed] + h)
                 try:
-                    pg.wait_for_function("window.app && (window.app.layers || window.app.layerMap)", timeout=30000)
+                    pg.wait_for_function("window.app && window.app.layers", timeout=30000)
                 except Exception:
                     errs.append("층 자료를 30초 안에 못 받음")
                 pg.wait_for_timeout(700)

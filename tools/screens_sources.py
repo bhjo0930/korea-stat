@@ -1,5 +1,5 @@
 """출처 쪽(site/sources/) 갈무리와 점검: python tools/screens_sources.py
-site/ 를 임시 서버로 띄워 1280·390 폭에서 출처 쪽을 찍고(docs/screenshots/9_*.png), 두 판의 링크로 오가고,
+site/ 를 임시 서버로 띄워 1280·390 폭에서 출처 쪽을 찍고(docs/screenshots/9_*.png), 지도의 링크로 오가고,
 필드를 뺀 sources.json 으로도 오류 없이 그려지는지, 키보드 이동과 인쇄(PDF)를 본다. 결과는 표준 출력에 적는다.
 """
 import copy, functools, http.server, json, os, socketserver, sys, tempfile, threading
@@ -98,7 +98,7 @@ def main():
         print("복사 단추:", pg.text_content(".copymsg"), "| 클립보드 앞부분:", pg.evaluate("navigator.clipboard.readText()")[:40])
         # 인쇄
         pg.emulate_media(media="print")
-        pdf = os.path.join(tempfile.gettempdir(), "koreaciv_sources_print.pdf")
+        pdf = os.path.join(tempfile.gettempdir(), "korea-stat_sources_print.pdf")
         pg.pdf(path=pdf, format="A4", print_background=False)
         pg.screenshot(path=os.path.join(OUT, "9_sources_print_media.png"))
         print("인쇄 PDF:", os.path.getsize(pdf), "바이트", pdf, "| 인쇄에서 차례 보임:", pg.evaluate("getComputedStyle(document.querySelector('.toc')).display"))
@@ -147,7 +147,7 @@ def main():
         print("기록 404:", pg2.text_content("[data-slot=summary]").strip()[:60], "| 오류(요청 실패 외):", [e for e in errs2 if "404" not in e and "REQFAIL" not in e] or "없음")
         ctx.close()
 
-        # ---- 두 판에서 오가기 ----
+        # ---- 지도에서 오가기 ----
         ctx = b.new_context(viewport={"width": 1280, "height": 900})
         pg = ctx.new_page(); errs = []; watch(pg, errs)
         pg.goto(base + "/index.html#")
@@ -155,41 +155,17 @@ def main():
         pg.wait_for_timeout(1500)
         pg.evaluate("window.app.almanac.open('sources')")
         pg.wait_for_selector("#almanac .srcpage a", timeout=10000)
-        shot(pg, "9_link_koreaciv_almanac.png")
+        shot(pg, "9_link_korea-stat_almanac.png")
         url0 = pg.url
         pg.click("#almanac .srcpage a")
         pg.wait_for_function("document.body.classList.contains('is-ready')", timeout=15000)
-        cls = pg.evaluate("document.getElementById('back-koreaciv').className")
-        print("koreaciv 연감 → 출처 쪽:", pg.url, "| 돌아가기 표시:", cls)
-        pg.click("#back-koreaciv"); pg.wait_for_function("window.app && window.app.almanac", timeout=30000)
-        print("출처 쪽 → koreaciv:", pg.url, "(처음", url0, ")")
-        pg.goto(base + "/yeojido/index.html")
-        pg.wait_for_function('document.body.classList.contains("is-ready")', timeout=30000)
-        pg.wait_for_timeout(1200)
-        pg.evaluate("window.app.almanac.open('sources')")
-        pg.wait_for_selector(".alm-body .jump a[href='../sources/']", timeout=10000)
-        pg.wait_for_timeout(400)
-        shot(pg, "9_link_yeojido_almanac.png")
-        foot = pg.evaluate("[...document.querySelectorAll('#foot .credit a')].map(a => a.getAttribute('href') + ' ' + a.textContent)")
-        print("신여지도 꼬리 링크:", foot)
-        pg.keyboard.press("Escape"); pg.wait_for_timeout(300)
-        pg.evaluate("window.app.leaveIntro && window.app.leaveIntro()")  # 표지를 걷어야 꼬리(#foot)가 보인다
-        pg.wait_for_timeout(1500)
-        pg.evaluate("window.app.almanac.close()")
-        pg.wait_for_timeout(300)
-        hash0 = pg.url
-        pg.click("#foot .credit a[href='../sources/']")
-        pg.wait_for_function("document.body.classList.contains('is-ready')", timeout=15000)
-        print("신여지도 꼬리 → 출처 쪽:", pg.url, "| 돌아가기 표시:", pg.evaluate("document.getElementById('back-yeojido').className"))
-        shot(pg, "9_sources_from_yeojido.png")
-        pg.click("#back-yeojido")
-        pg.wait_for_function('document.body.classList.contains("is-ready")', timeout=30000)
-        print("출처 쪽 → 신여지도:", pg.url, "(떠날 때", hash0, ")")
+        cls = pg.evaluate("document.getElementById('back-korea-stat').className")
+        print("korea-stat 연감 → 출처 쪽:", pg.url, "| 돌아가기 표시:", cls)
+        pg.click("#back-korea-stat"); pg.wait_for_function("window.app && window.app.almanac", timeout=30000)
+        print("출처 쪽 → korea-stat:", pg.url, "(처음", url0, ")")
         # 새 창에서 바로 연 출처 쪽의 링크는 그냥 링크
         pg.goto(base + "/sources/"); pg.wait_for_function("document.body.classList.contains('is-ready')")
         print("바로 연 쪽의 링크:", pg.evaluate("[...document.querySelectorAll('.editions a')].map(a => a.getAttribute('href'))"))
-        pg.click("#back-yeojido"); pg.wait_for_function('document.body.classList.contains("is-ready")', timeout=30000)
-        print("→", pg.url)
         print("오가기 오류:", [e for e in errs if "favicon" not in e] or "없음")
         ctx.close()
         b.close()

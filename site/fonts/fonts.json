@@ -1,0 +1,48 @@
+{
+ "built": "2026-11-27",
+ "fonts": [
+  {
+   "role": "지도·출처·수업안 페이지 제목",
+   "css_family": "Hahmlet",
+   "family_shown": "Hahmlet (함렛)",
+   "author": "The Hahmlet Project Authors — 함민주(한글), Mark Frömberg(라틴) / Hypertype",
+   "licence": "SIL Open Font License 1.1",
+   "reserved_font_name": null,
+   "licence_file": "Hahmlet-OFL.txt",
+   "source_url": "https://github.com/google/fonts/tree/main/ofl/hahmlet",
+   "source_ref": "google/fonts c1eda92 (2026-03-03), Version 1.002",
+   "fetched": "2026-11-27",
+   "file": "Hahmlet-VF.subset.woff2",
+   "bytes": 551820,
+   "note": "가변 글꼴(굵기 100–900)을 쓰는 글자만 남겨 줄였다. 예약 글꼴 이름이 없어 이름을 그대로 둔다."
+  },
+  {
+   "role": "지도·출처·수업안 페이지 본문 · 표 · 단추",
+   "css_family": "Yeojido Sans",
+   "family_shown": "Pretendard Variable 1.309 의 수정본 (내부 이름 Yeojido Sans)",
+   "author": "길형진 (Kil Hyung-jin). 바탕: Inter (The Inter Project Authors), Source Han Sans (Adobe), M PLUS 1 (The M+ FONTS Project Authors)",
+   "licence": "SIL Open Font License 1.1",
+   "reserved_font_name": "Pretendard, Source, Inter, M PLUS 1",
+   "licence_file": "YeojidoSans-Pretendard-OFL.txt",
+   "source_url": "https://github.com/orioncactus/pretendard",
+   "source_ref": "orioncactus/pretendard 7aeb069 (2025-06-28), packages/pretendard/dist/public/variable/PretendardVariable.ttf, Version 1.309",
+   "fetched": "2026-11-27",
+   "file": "YeojidoSans-VF.subset.woff2",
+   "bytes": 454076,
+   "note": "글자를 줄인 파일은 OFL 의 수정본이고 원본에 예약 글꼴 이름이 있어, 글꼴 안의 이름을 Yeojido Sans 로 바꿨다 (OFL 제3조). 저작권·이용허락 표시는 그대로 두었다."
+  }
+ ],
+ "missing": {
+  "Hahmlet": {
+   "기호": "‥※℃ⅠⅡⅢⅣⅤ↳⇧∼⋮⌘⏎⏱⏳␣①②③④⑤⑥⑦⑧⑨⑩▴▸▾◂◎●◦◯、。「」『』㎏㎜㎝㎞㎡㎢㎥㏊！％（），．／：；？［］｛｝～･",
+   "그림문자": "★☆⚖⚙⛩✓✕❤️🌊🌏🌧🌲🌾🎂🎓🎖🎭🏆🏙🏛🏠🏡🏭🏯👥👶👷💪💰💵📈📚🔑🔬😷🙏🚚🚢🚬🤝🥬🧍🧒🧓🩺",
+   "한자": "之仁佑健元光切卑圖土地塊孝宣寧屑屬岡崇康弘徽思恭惠懿採敬新昌明景水永油泰洪溫瀝灰片版物獻生睿石禧稀穆章糖組綏編翼肉花英莊莖裕貞輿金鑛長陵隆靑靖順類顯陵鱗"
+  },
+  "Yeojido Sans": {
+   "기호": "∙∼⋮⏱⏳▴▸▾◂◎･",
+   "그림문자": "⚖⚙⛩✕❤️🌊🌏🌧🌲🌾🎂🎓🎖🎭🏆🏙🏛🏠🏡🏭🏯👥👶👷💪💰💵📈📚🔑🔬😷🙏🚚🚢🚬🤝🥬🧍🧒🧓🩺",
+   "한자": "之仁佑健元光切卑圖土地塊孝宣寧屑屬岡崇康弘徽思恭惠懿採敬新昌明景水永油泰洪溫瀝灰片版物獻生睿石禧稀穆章糖組綏編翼肉花英莊莖裕貞輿金鑛長陵隆靑靖順類顯陵鱗"
+  }
+ },
+ "missing_used_in_both": "∼⋮⏱⏳▴▸▾◂◎⚖⚙⛩✕❤之仁佑健元光切卑圖土地塊孝宣寧屑屬岡崇康弘徽思恭惠懿採敬新昌明景水永油泰洪溫瀝灰片版物獻生睿石禧稀穆章糖組綏編翼肉花英莊莖裕貞輿金鑛長陵隆靑靖順類顯陵鱗️･🌊🌏🌧🌲🌾🎂🎓🎖🎭🏆🏙🏛🏠🏡🏭🏯👥👶👷💪💰💵📈📚🔑🔬😷🙏🚚🚢🚬🤝🥬🧍🧒🧓🩺"
+}

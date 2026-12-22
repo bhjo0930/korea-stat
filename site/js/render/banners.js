@@ -2,6 +2,7 @@
 // 인구가 큰 도시부터 놓고, 이미 놓인 깃발과 겹치면 그 확대 수준에서는 숨긴다.
 
 import { STATE_COLORS } from './terrain.js';
+import { drawIcon, YIELD_ICON } from '../ui/icons.js';
 
 export function fmtMan(p) {
   if (p >= 1e6) return Math.round(p / 1e4).toLocaleString('ko-KR') + '만';
@@ -27,7 +28,8 @@ export function partialNote(o, k) {
   return `광업 비공개 ${n}곳 제외`;
 }
 
-export const YIELD_ICONS = [['food', '🌾'], ['production', '⚙️'], ['gold', '💰'], ['science', '🔬'], ['culture', '🎭']];
+// 다섯 산출의 순서 (그림은 ui/icons.js 의 YIELD_ICON)
+export const YIELDS = ['food', 'production', 'gold', 'science', 'culture'];
 
 const FONT = '"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif';
 const H1 = 19, H2 = 15;
@@ -60,11 +62,11 @@ export class Banners {
     const ytxt = [];
     if (withYields) {
       ctx.font = `500 10px ${FONT}`;
-      for (const [k, icon] of YIELD_ICONS) {
+      for (const k of YIELDS) {
         const v = c.yields ? c.yields[k] : null;
         const t = v == null ? '–' : fmtWon(v, true) + (partialNote(c, k) ? '*' : '');
         const tw = ctx.measureText(t).width;
-        ytxt.push([icon, t, tw]);
+        ytxt.push([YIELD_ICON[k], t, tw]);
         y += 13 + tw + 5;
       }
     }
@@ -79,13 +81,14 @@ export class Banners {
   // avoid: 먼저 놓을 우선순위 아이콘 상자(원전). 기본 자리가 그 상자와 겹치면 깃발을 좌우로 밀어 비켜 세운다.
   // 비켜 설 자리가 없으면 큰 도시(수도·도청·인구 50만 이상·선택)는 제자리에 두고(아이콘이 옮겨 감), 나머지는 이 배율에서 숨긴다.
   // 시도 이름은 깃발을 숨기지 않는다 (7b #2: 시도 이름은 깃발 아래 층).
-  layout(ctx, cam, selected, avoid = [], budget = null) {
+  layout(ctx, cam, selected, avoid = [], budget = null, slim = false) {
     if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
     const placed = [];
     const out = [];
     const pad = 3;
     const z = cam.scale / cam.minScale;
-    this.withYields = z >= 3.2;
+    // slim: 읍면동 단계에서는 동을 덜 가리게 산출 줄을 빼고 이름과 인구만
+    this.withYields = z >= 3.2 && !slim;
     // 확대 수준에 따른 최소 인구: 전국 화면 15만, 2배 확대 3.75만, 4배 약 0.9만 … (수도·도청 소재지는 늘 후보)
     const minPop = 150000 / (z * z);
     const cap = budget && z < budget.z_max ? (cam.vw <= budget.mobile_vw ? budget.flags_mobile : budget.flags_desktop) : Infinity;
@@ -149,11 +152,11 @@ export class Banners {
       ctx.strokeStyle = '#141820';
       ctx.stroke();
       ctx.beginPath();
-      ctx.roundRect(x, y, w, h, 4);
-      ctx.fillStyle = sel ? 'rgba(48,38,14,0.96)' : hov ? 'rgba(38,44,60,0.96)' : 'rgba(20,24,34,0.88)';
+      ctx.roundRect(x, y, w, h, 3);
+      ctx.fillStyle = sel ? 'rgba(12,13,17,0.98)' : hov ? 'rgba(34,38,45,0.97)' : 'rgba(14,15,20,0.9)';
       ctx.fill();
       ctx.lineWidth = sel ? 2 : 1;
-      ctx.strokeStyle = sel ? '#f3c74b' : col;
+      ctx.strokeStyle = sel ? '#f4fbf7' : 'rgba(214,232,226,0.42)';
       ctx.stroke();
       ctx.beginPath();
       ctx.roundRect(x + 3, y + 3, icon, H1 - 6, 2);
@@ -161,7 +164,7 @@ export class Banners {
       ctx.fill();
       if (c.capital === '수도') {
         star(ctx, x + 3 + icon / 2, y + H1 / 2, 5.2);
-        ctx.fillStyle = '#fff6c8';
+        ctx.fillStyle = '#ffffff';
         ctx.fill();
       } else if (c.capital === '도청소재지' || c.capital === '통합청사') {
         // 통합청사(전남광주통합특별시 청사 3곳, 특별법 제7조제3항)는 속이 빈 마름모: 주 청사를 하나로 정하지 않는다
@@ -185,7 +188,7 @@ export class Banners {
       ctx.fillStyle = '#f4f1ea';
       ctx.fillText(c.name, x + 6 + icon, y + H1 / 2 + 0.5);
       ctx.font = `500 11px ${FONT}`;
-      ctx.fillStyle = '#c9c2ae';
+      ctx.fillStyle = '#b9c2c0';
       ctx.fillText(fmtMan(c.population), x + 6 + icon + m.name + 5, y + H1 / 2 + 0.5);
       if (this.withYields && m.ytxt.length) {
         ctx.strokeStyle = 'rgba(255,255,255,0.1)';
@@ -196,12 +199,10 @@ export class Banners {
         let xx = x + 5;
         const yy = y + H1 + H2 / 2;
         for (const [ic, t, tw] of m.ytxt) {
-          ctx.font = `10px ${FONT}`;
-          ctx.fillText(ic, xx, yy);
+          drawIcon(ctx, ic, xx + 5.5, yy - 0.5, 12);
           ctx.font = `500 10px ${FONT}`;
-          ctx.fillStyle = t === '–' ? '#7d776a' : '#e8dcb5';
+          ctx.fillStyle = t === '–' ? '#82868a' : '#e6ece8';
           ctx.fillText(t, xx + 13, yy);
-          ctx.fillStyle = '#c9c2ae';
           xx += 13 + tw + 5;
         }
       }

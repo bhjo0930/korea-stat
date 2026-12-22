@@ -1,5 +1,6 @@
 // 검색 (/): 도시·시도 이름, 그리고 국립공원·세계유산·발전소·국가산업단지·무역항·공항·지리적표시 이름으로 찾아 이동
 import { KINDS } from '../render/layers.js';
+import { ico, icoEl, KIND_ICON } from './icons.js';
 
 const SEARCH_KINDS = ['national_park', 'world_heritage', 'knowledge', 'nuclear', 'industrial_national', 'dam', 'airport', 'trade_port', 'power_coal', 'power_gas', 'power_hydro', 'gi'];
 
@@ -7,12 +8,13 @@ export class Search {
   constructor(app) {
     this.app = app;
     this.el = document.getElementById('search');
-    this.el.innerHTML = `<div class="box"><input type="search" placeholder="도시·시도 이름 (예: 수원, 강원, 울릉)" aria-label="도시·시도 찾기"><ul></ul></div>`;
+    this.el.innerHTML = `<div class="box"><div class="in">${ico('search')}<input type="search" placeholder="도시·시도·읍면동 이름 (예: 수원, 강원, 역삼1동)" aria-label="도시·시도·읍면동 찾기"><kbd>Esc</kbd></div><ul></ul></div>`;
     this.input = this.el.querySelector('input');
     this.list = this.el.querySelector('ul');
     this.items = [];
     this.layerItems = [];
     this.k = 0;
+    this.dongItems = null;
     this.input.addEventListener('input', () => this.update());
     this.input.addEventListener('keydown', (e) => {
       if (e.key === 'ArrowDown') { this.k = Math.min(this.items.length - 1, this.k + 1); this.paint(); e.preventDefault(); }
@@ -38,11 +40,18 @@ export class Search {
       seen.add(key);
       this.layerItems.push({ type: 'item', it, name: it.name, alt: `${KINDS[it.kind].label}${it.place ? ' · ' + it.place : ' · 위치 없음'}`, pop: -1 });
     }
-    this.input.placeholder = '도시·시도, 국립공원·세계유산·발전소·산업단지·항만·공항·특산 (예: 수원, 설악산, 당진, 광양항, 보성녹차)';
+    this.input.placeholder = '도시·시도·읍면동, 국립공원·세계유산·발전소·항만·공항·특산 (예: 수원, 역삼1동, 설악산, 광양항)';
+  }
+
+  // 읍면동 이름은 찾기를 처음 열 때 불러온다. 이름만으로는 겹치므로(중앙동 등) 시도·시군구를 함께 적는다
+  addDongs(D) {
+    this.dongItems = D.name.map((name, k) => ({ type: 'dong', k, name, alt: D.place(k), pop: D.pop[k] }));
+    if (!this.el.hidden && this.input.value.trim()) this.update();
   }
 
   open() {
     this.el.hidden = false;
+    if (!this.dongItems) this.app.ensureLocal().then((D) => { if (D) this.addDongs(D); });
     this.input.value = '';
     this.update();
     this.input.focus();
@@ -57,6 +66,7 @@ export class Search {
       ...a.states.map((s) => ({ type: 'state', s, name: s.name, alt: s.short, pop: s.population })),
       ...a.cities.map((c) => ({ type: 'city', c, name: c.name, alt: c.full, pop: c.population })),
       ...this.layerItems,
+      ...(q && this.dongItems ? this.dongItems : []),
     ];
     let res;
     if (!q) {
@@ -73,7 +83,8 @@ export class Search {
           return { ...x, sc };
         })
         .filter((x) => x.sc < 9)
-        .sort((x, y) => x.sc - y.sc || y.pop - x.pop)
+        // 같은 정도로 맞으면 시도·도시가 읍면동보다 먼저
+        .sort((x, y) => x.sc - y.sc || (x.type === 'dong') - (y.type === 'dong') || y.pop - x.pop)
         .slice(0, 12);
     }
     this.items = res;
@@ -108,7 +119,7 @@ export class Search {
         b.textContent = x.name;
         sp.textContent = x.alt;
         sm.textContent = '규칙: ' + x.rule;
-        li.append(b, sp, sm);
+        li.append(icoEl('compass'), b, sp, sm);
         this.list.appendChild(li);
         return;
       }
@@ -116,7 +127,7 @@ export class Search {
       b.textContent = x.name;
       sp.textContent = x.type === 'state' ? '시도' : x.alt;
       sm.textContent = x.type === 'item' ? '' : x.pop.toLocaleString('ko-KR') + '명';
-      li.append(b, sp, sm);
+      li.append(icoEl(x.type === 'item' ? KIND_ICON[x.it.kind] : x.type === 'state' ? 'gate' : x.type === 'dong' ? 'pin' : 'city'), b, sp, sm);
       this.list.appendChild(li);
     });
   }
@@ -127,6 +138,7 @@ export class Search {
     if (x.type === 'preset') return this.app.applyPreset(x.p.id);
     if (x.type === 'item') this.app.selectItem(x.it, true);
     else if (x.type === 'city') this.app.selectCity(x.c.id, true);
+    else if (x.type === 'dong') this.app.selectDong(x.k, true);
     else this.app.selectState(x.s.code, true);
     this.app.panel.focus();
   }

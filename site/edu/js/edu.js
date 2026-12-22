@@ -1,5 +1,5 @@
 // 교육의 활용 — content.json 을 읽어 그린다. 글은 모두 텍스트 노드로 넣는다 (내용 글을 HTML 로 풀지 않는다).
-// 두 판(koreaciv, 신여지도)이 함께 쓰는 쪽이라 어느 판의 모듈도 가져오지 않는다.
+// 지도(korea-stat)와 따로 서는 쪽이라 지도의 모듈을 가져오지 않는다.
 // 수치는 이 파일에도 content.json 에도 없다: '지금 자료의 값'은 ../data/*.json 에서 그때 읽는다 (경로 문법은 pipeline/build_edu.py 의 Data.resolve 와 같다).
 
 const CONTENT_URL = 'content.json';
@@ -35,7 +35,7 @@ const hashLens = (x) => { const m = /(?:^#|&)lens=([\w]+)/.exec(x || ''); return
 let C = null; // content.json
 
 // ---- '지도에서 열기' 단추 ----
-// 두 판에 같은 해시를 넘긴다. editions 가 한 판만 가리키면 다른 판 단추는 누를 수 없게 두고 까닭을 적는다.
+// content.json 의 editions 표(지금은 korea-stat 하나)마다 같은 해시를 넘긴다. 수업안의 editions 가 표의 일부만 가리키면 나머지 단추는 누를 수 없게 두고 까닭을 적는다.
 function opens(hash, { editions, label, small, note } = {}) {
   const hs = safeHash(hash);
   if (!hs) return null;
@@ -46,7 +46,7 @@ function opens(hash, { editions, label, small, note } = {}) {
     const off = editions && !editions.includes(id);
     const a = off
       ? h('span.btn.ghost' + (small ? '.sm' : ''), { 'aria-disabled': 'true', title: note || '이 판에는 이 수업에 쓰는 기능이 없습니다' }, ed.name, h('span.sub', '이 판에서는 안 됨'))
-      : h('a.btn' + (id === 'yeojido' ? '.ghost' : '') + (small ? '.sm' : ''), { href: ed.path + hs, target: '_blank', rel: 'noopener', 'data-lens': lens, 'data-edition': id }, ed.name, h('span.sub', ed.sub + '에서 열기'));
+      : h('a.btn' + (small ? '.sm' : ''), { href: ed.path + hs, target: '_blank', rel: 'noopener', 'data-lens': lens, 'data-edition': id }, ed.name, h('span.sub', ed.sub + '에서 열기'));
     box.append(a);
   }
   if (editions && note) box.append(h('span.why', note));
@@ -380,7 +380,7 @@ function buildSheet(l) {
     h('p.pq', l.question),
     arr(l.worksheet).map((q, i) => h('div.wsq', h('p', `${i + 1}. ${q.q}`), h('div.lines', Array.from({ length: q.stage === 'observe' ? 2 : 3 }, () => h('i'))))),
     h('div.closing', h('b', '마무리'), l.closing, h('div.lines', h('i'), h('i'))),
-    h('p.foot', '지도: koreaciv · 신여지도 (공공 통계로 그린 대한민국 지도). 숫자마다 조사한 때가 다르니 범례의 \'기준\'을 함께 적습니다.'));
+    h('p.foot', '지도: korea-stat (공공 통계로 그린 대한민국 지도). 숫자마다 조사한 때가 다르니 범례의 \'기준\'을 함께 적습니다.'));
   const teacher = h('div.sheet',
     h('div.ph', h('span', `교사용 · ${l.target} · ${l.periods}`), h('span.who', '#' + l.id)),
     h('h2', l.title),
@@ -451,10 +451,6 @@ async function main() {
   for (const [name, fn] of parts) {
     try { fn(); } catch (e) { fill(name, h('p.warn', '이 부분을 그리지 못했습니다. 내용 원본(content.json)을 확인해 주십시오.')); console.warn('edu: ' + name, e); }
   }
-  // 어느 판에서 왔는지 (링크의 ?from= 또는 앞 쪽 주소)
-  const from = new URLSearchParams(location.search).get('from') || (/\/yeojido\//.test(document.referrer) ? 'yeojido' : '');
-  const back = document.getElementById(from === 'yeojido' ? 'back-yeojido' : from === 'koreaciv' ? 'back-koreaciv' : '');
-  if (back) back.classList.add('from');
   document.body.classList.add('is-ready');
   goHash();
   window.addEventListener('hashchange', goHash);

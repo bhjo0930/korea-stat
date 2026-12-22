@@ -6,7 +6,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-os.environ.setdefault("KOREACIV_PROFILE", "public")
+os.environ.setdefault("KOREA_STAT_PROFILE", "public")
 
 from pyproj import Transformer  # noqa: E402
 
@@ -181,6 +181,11 @@ def main():
     if len(lenses_site["cell_pop"]) != N:
         bad.append("cell_pop")
     check("7. JSON 배열 길이가 모두 cols × rows", not bad, f"{cols}×{rows}={N}" + (f", 어긋남 {bad}" if bad else ""))
+
+    # 읍면동 자료 (build_local.py)
+    import verify_local
+    for name_, ok_, info_ in verify_local.checks():
+        check(name_, ok_, info_)
 
     # 덧붙인 검사: 파일 크기, 도시 칸
     ws = os.path.getsize(site("world.json")) / 1e6
@@ -2264,7 +2269,7 @@ def validate_sources_page():
     check("S5. NOTICE.md 가 sources.json 과 맞음 (build_notice.py 로 다시 만든 글과 같음)", cur == want,
           ("NOTICE.md 없음" if cur is None else f"{len(want.encode('utf-8')):,} 바이트") + diff)
 
-    # S6. 출처 쪽이 읽는 필드: site/sources/js/sources.js 의 FIELDS 가 자료에 있고, f(기록, '이름') 으로 읽는 이름이 FIELDS 에 있음, 두 판에서 오가는 링크
+    # S6. 출처 쪽이 읽는 필드: site/sources/js/sources.js 의 FIELDS 가 자료에 있고, f(기록, '이름') 으로 읽는 이름이 FIELDS 에 있음, 지도와 오가는 링크
     bad = []
     js_p = os.path.join(ROOT, "site", "sources", "js", "sources.js")
     js = open(js_p, encoding="utf-8").read() if os.path.isfile(js_p) else ""
@@ -2311,8 +2316,8 @@ def validate_sources_page():
     und = sorted(used - declared)
     if und:
         bad.append(f"FIELDS 에 없는 필드를 읽음 {und}")
-    links = {"site/sources/index.html": ['href="../"', 'href="../yeojido/"', 'js/sources.js'],
-             "site/js/ui/almanac.js": ['href="sources/"'], "site/yeojido/js/ui/almanac.js": ["'../sources/'"], "site/yeojido/js/main.js": ["'../sources/'"]}
+    links = {"site/sources/index.html": ['href="../"', 'js/sources.js'],
+             "site/js/ui/almanac.js": ['href="sources/"']}
     for fp, needles in links.items():
         p_ = os.path.join(ROOT, *fp.split("/"))
         txt = open(p_, encoding="utf-8").read() if os.path.isfile(p_) else ""
@@ -2321,7 +2326,7 @@ def validate_sources_page():
                 bad.append(f"{fp} 에 링크 {nd} 없음")
     if "'../data/sources.json'" not in js:
         bad.append("sources.js 가 ../data/sources.json 을 읽지 않음")
-    check("S6. 출처 쪽이 읽는 필드(sources.js FIELDS)가 sources.json 에 있고 읽는 이름이 모두 선언됨, 두 판 ↔ 출처 쪽 링크", not bad,
+    check("S6. 출처 쪽이 읽는 필드(sources.js FIELDS)가 sources.json 에 있고 읽는 이름이 모두 선언됨, 지도 ↔ 출처 쪽 링크", not bad,
           f"선언한 필드 {len(declared)}개, 코드에서 읽는 필드 {len(used)}개" + (f"; 문제 {bad[:8]}" if bad else ""))
 
 

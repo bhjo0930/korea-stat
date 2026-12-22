@@ -12,7 +12,7 @@ from . import profile
 from .common import ROOT, SITE_ROOT, site
 
 SITE = os.path.join(ROOT, "site")
-FONT_DIR = os.path.join(SITE, "yeojido", "fonts")
+FONT_DIR = os.path.join(SITE, "fonts")
 NOTICE = profile.check_output((SITE_ROOT.parent if profile.PUBLIC else SITE_ROOT) / "NOTICE.md")
 # 사이트에 실리는 글꼴 파일(과 글꼴 윤곽에서 뽑은 그림). 이 확장자는 site/ 아래 어디에 있든 이용허락 기록이 있어야 한다.
 FONT_EXT = (".woff2", ".woff", ".ttf", ".otf")

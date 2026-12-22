@@ -36,7 +36,7 @@ USED = {
     "ne_ne_10m_railroads": ("지도 층", "철도 선 초안"),
 }
 POP_USE = {
-    "jumin_age5_emd": ("인구", "읍면동 인구 -> 칸 인구밀도·연령 렌즈, 도시 인구 가중 중심"),
+    "jumin_age5_emd": ("인구", "읍면동 인구 -> 칸 인구밀도·연령 렌즈, 읍면동 값, 도시 인구 가중 중심"),
     "jumin_age5_nation": ("인구", "전국·시도 행: 합계 검증"),
     "jumin_age5_sgg_20": ("인구", "과거 12월 시군구 인구: 시계열·증감"),
 }
@@ -303,6 +303,31 @@ def landcover_me_sources():
     return out
 
 
+# 읍면동 단계(build_local.py)의 원자료. 이용허락은 공공데이터포털 자료 쪽의 '이용허락범위' 표시를 2026-12-22 에 확인했다.
+LOCAL_CHECKED = "2026-12-22"
+LOCAL_FREE, LOCAL_KOGL1 = "이용허락범위 제한 없음", "공공저작물 : 출처표시 (제 1유형)"
+LOCAL_USED = {
+    "datagokr_15097974": ("인구", "2026-11", "읍면동 1인 세대 비율 렌즈, 읍면동 패널의 세대 수", LOCAL_FREE),
+    "datagokr_15083033": ("동네", "2026-09", "읍면동 가게 밀도·음식점·카페·편의점 렌즈, 읍면동 패널의 가게 수", LOCAL_FREE),
+    "datagokr_15051059": ("동네", "2026-09", "읍면동 의원·병원·약국 렌즈, 읍면동 패널의 의료기관 수", LOCAL_KOGL1),
+    "datagokr_15067528": ("동네", "2026-11", "읍면동 버스정류장 렌즈, 읍면동 패널의 정류장 수", LOCAL_FREE),
+    "datagokr_15159184": ("동네", "2026-09", "읍면동 패널의 초·중·고등학교 수", LOCAL_FREE),
+}
+
+
+def local_sources(m):
+    return [{"key": k, "title": m[k]["title"], "publisher": m[k]["publisher"], "vintage": vint, "url": m[k]["url"], "file": m[k]["file"],
+             "sha256": m[k]["sha256"], "bytes": m[k]["bytes"], "retrieved": m[k]["retrieved"], "group": grp, "used_in": use, "license": lic}
+            for k, (grp, vint, use, lic) in LOCAL_USED.items() if k in m]
+
+
+def local_licenses(out):
+    """licenses.csv 에 행이 없는 읍면동 원자료: 자료 쪽에서 확인한 근거를 적는다."""
+    for x in out:
+        if x["key"] in LOCAL_USED and x.get("license_from") != "licenses.csv":
+            x.update(license_url=x["url"], license_basis="dataset_page", license_checked=LOCAL_CHECKED, license_from="자료 쪽에서 확인")
+
+
 # 감사 03: 지도에 그린 것의 출처 표시. 공유 그림(PNG)은 아래 key 의 sources.json 기록(기관·이용허락)으로 출처 줄을 만든다.
 # 'used:문구' 는 used_in 에 그 문구가 든 출처 전부, 끝이 '*' 이면 그 접두어로 시작하는 key 전부.
 BASE_ATTR = ["boundary_admdong", "osm-water", "data-15150509", "worldcover-*", "terrain_srtm30plus", "tidal-flat-shp",
@@ -312,7 +337,12 @@ POP_Y = ["jumin_age5_sgg_20*"]
 GRDP = ["used:다섯 산출·1인당 GRDP"]
 LANDCOVER = ["data-15150509"]
 LENS_ATTR = {
-    "density": POP, "over65": POP, "extinction": POP, "under15": POP, "age": POP, "sex_ratio": POP,
+    "density": POP + ["boundary_admdong"], "local_single": ["datagokr_15097974"], "local_kids": POP,
+    "local_shops": ["datagokr_15083033", "boundary_admdong"], "local_food": ["datagokr_15083033", "jumin_age5_emd"],
+    "local_cafe": ["datagokr_15083033", "jumin_age5_emd"], "local_conv": ["datagokr_15083033", "jumin_age5_emd"],
+    "local_care": ["datagokr_15051059", "jumin_age5_emd"], "local_pharmacy": ["datagokr_15051059", "jumin_age5_emd"],
+    "local_bus": ["datagokr_15067528", "boundary_admdong"],
+    "over65": POP, "extinction": POP, "under15": POP, "age": POP, "sex_ratio": POP,
     "growth": ["jumin_age5_sgg"] + POP_Y, "fertility": ["used:합계출산율"], "foreign": ["kosis-110-TX_11025_A001_A"],
     "veterans": ["layers3-veterans"] + POP, "gdp_pc": GRDP + POP_Y, "wage": ["used:1인당 총급여"],
     "home": ["molit-apartment-sale-*"], "jeonse": ["molit-apartment-lease-*"], "employment": ["used:고용률·실업률"],
@@ -388,7 +418,7 @@ ECON_FIELDS = {
 # 정리표·매니페스트로 찾지 못하는 자리 (key 무늬 -> 필드). 검증(S7)이 필드가 실제로 있는지 본다.
 EXTRA_FIELDS = {
     "terrain_srtm30plus": [("world.json", "elev", "칸 표고"), ("world.json", "elev_sd", "칸 기복"), ("world.json", "relief", "평지·구릉·산·고봉"),
-                           ("world.json", "water", "먼바다·연안 구분"), ("ridges.json", "lines", "산줄기 (신여지도)")],
+                           ("world.json", "water", "먼바다·연안 구분"), ("ridges.json", "lines", "산줄기 (지형 지도)")],
     "osm-water": [("world.json", "lakes", "칸 위 수면 폴리곤"), ("world.json", "lake_labels", "호수 이름표"), ("world.json", "water", "호수 칸 (water = 3)")],
     "tidal-flat-shp": [("world.json", "tidal", "갯벌 칸·비율·시도별 넓이")],
     "wamis-rivlinen": [("world.json", "rivers", "국가하천 선·이름표"), ("ridges.json", "lines", "산줄기 계산의 물줄기")],
@@ -457,7 +487,7 @@ def shipped_fields(out, attr, lens_names, econ_tables):
             rows.append(("lenses.json", f"lenses[id={lid}]" if any(l_["id"] == lid for l_ in _site_json("lenses.json")["lenses"]) else f"retired_values.items[id={lid}]",
                          f"렌즈 '{lens_names.get(lid, lid)}'"))
         if k in attr["base"]:
-            rows.append(("world.json", "cover" if k.startswith(("worldcover", "data-15150509")) else "owner", "지도 바탕 (두 판에 늘 그림)"))
+            rows.append(("world.json", "cover" if k.startswith(("worldcover", "data-15150509")) else "owner", "지도 바탕 (늘 그림)"))
         for t in econ_tables.get(k, ()):
             rows += ECON_FIELDS.get(t, [])
         for pat, fl in EXTRA_FIELDS.items():
@@ -642,10 +672,11 @@ from lib import notice as NT
 # 규칙 문장은 그 자리에서 빌드 때 그대로 옮긴다 (validate.py 가 같은 자리에서 다시 읽어 대조한다).
 DERIVED = [
     ("derived-ridges", "산줄기 (분수계, 계산한 선)", ["ridges.json:rule", "ridges.json:method"], "ridges.json:tiers",
-     ["terrain_srtm30plus", "wamis-rivlinen", "wamis-rivlinel", "boundary_admdong"], "신여지도 먹판의 산줄기 선 (기존판은 그리지 않음)"),
-    ("derived-relief", "칸 기복 (평지·구릉·산·고봉)", [], "world.json:tables.relief", ["terrain_srtm30plus"], "두 판의 지형 칸 (기복)"),
+     ["terrain_srtm30plus", "wamis-rivlinen", "wamis-rivlinel", "boundary_admdong"], "지형 지도의 산줄기 선"),
+    ("derived-relief", "칸 기복 (평지·구릉·산·고봉)", [], "world.json:tables.relief", ["terrain_srtm30plus"], "지형 칸 (기복)"),
     ("derived-cell-population", "칸 인구 (읍면동 값을 칸에 내림)", ["lenses.json:lenses[id=density].description"], None,
      POP + ["boundary_admdong"], "인구밀도·고령 인구·소멸위험지수 등 칸 렌즈"),
+    ("derived-fine-cells", "작은 칸 (읍면동 단계의 격자)", ["local/grid.json:rule"], None, ["boundary_admdong"], "크게 확대했을 때의 읍면동 경계와 색"),
     ("derived-extinction", "소멸위험지수", ["lenses.json:lenses[id=extinction].description"], None, POP, "렌즈 '소멸위험지수'·도시 패널·특성 표시"),
     ("derived-health-index", "건강 지수", ["lenses.json:lenses[id=health].description"], None, ["kosis-177-*"], "렌즈 '건강 지수'"),
     ("derived-pm25", "초미세먼지 칸 값 (측정소 거리 역가중)", ["lenses.json:lenses[id=pm25].description"], None, ["air-yearbook-2025", "airkorea-stations"], "렌즈 '초미세먼지'"),
@@ -697,10 +728,8 @@ def derived_records(out):
     return res
 
 
-# 글꼴 윤곽에서 뽑은 그림·기록용 서브셋이 어느 글꼴 기록에 딸렸는지 (site/yeojido/fonts/README.md 표: `title-hanja.svg` (+ `title-hanja.woff2`), `seal.svg`, `seal-mask.svg`)
-FONT_EXTRA_FILES = {"title-hanja.woff2": "title-hanja.svg", "seal-mask.svg": "seal.svg"}
-# 출처 페이지(site/sources/)도 쓰는 글꼴 (css/sources.css 의 @font-face)
-SOURCES_PAGE_FONTS = {"Hahmlet-VF.subset.woff2": "출처 페이지 제목", "YeojidoSans-VF.subset.woff2": "출처 페이지 본문"}
+# 글꼴 윤곽에서 뽑은 그림·기록용 서브셋이 어느 글꼴 기록에 딸렸는지 (신여지도 판을 지우면서 제호·낙관 그림이 빠져 지금은 없다)
+FONT_EXTRA_FILES = {}
 
 
 def font_credits():
@@ -715,14 +744,14 @@ def font_credits():
         recs = []
         for fn in files:
             h_, b_ = NT.sha256_file(os.path.join(NT.FONT_DIR, fn))
-            recs.append({"file": "site/yeojido/fonts/" + fn, "sha256": h_, "bytes": b_})
-            mapped.add("site/yeojido/fonts/" + fn)
+            recs.append({"file": "site/fonts/" + fn, "sha256": h_, "bytes": b_})
+            mapped.add("site/fonts/" + fn)
         lh, _ = NT.sha256_file(lf)
-        use = "신여지도 " + f["role"] + "".join(" · " + v for k, v in SOURCES_PAGE_FONTS.items() if k == f["file"])
+        use = f["role"]
         res.append({"key": "font-" + os.path.splitext(f["file"])[0].split(".")[0].lower(), "kind": "font", "title": f.get("family_shown"),
                     "publisher": f.get("author"), "role": f.get("role"), "url": f.get("source_url"), "source_ref": f.get("source_ref"),
                     "retrieved": f.get("fetched"), "license": o["license"], "license_short": "SIL OFL 1.1", "license_url": o["license_url"],
-                    "license_file": "site/yeojido/fonts/" + f["licence_file"], "license_sha256": lh, "copyright": o["copyright"],
+                    "license_file": "site/fonts/" + f["licence_file"], "license_sha256": lh, "copyright": o["copyright"],
                     "reserved_font_name": o["reserved_font_name"], "files": recs, "used_in": use, "note": f.get("note"),
                     "license_from": "이용허락 파일"})
     left = [p for p in NT.shipped_font_files() if p not in mapped]
@@ -755,10 +784,14 @@ def third_party_modules():
 
 def other_credits():
     return [
-        {"key": "project-own-work", "kind": "project", "title": "koreaciv · 신여지도 — 이 저장소가 만든 것 (코드, 화면 디자인, 문서, 수업안)", "publisher": "제작자",
+        {"key": "project-own-work", "kind": "project", "title": "korea-stat — 이 저장소가 만든 것 (코드, 화면 디자인, 문서, 수업안)", "publisher": "제작자",
          "url": None, "license": "SE-PL-P-1.2", "license_short": "SE-PL-P-1.2",
-         "license_note": "저장소의 LICENSE. 이 이용허락은 우리가 만든 것에만 적용된다. 위 자료와 글꼴에는 각자의 조건이 따로 있다.",
-         "used_in": "저장소 전체의 코드·디자인·문서·수업안 (자료·글꼴 제외)", "basis": "LICENSE · README.md"},
+         "license_note": "저장소의 LICENSE. 이 이용허락은 우리가 만든 것에만 적용된다. 위 자료와 글꼴에는 각자의 조건이 따로 있다. Burntgogi 의 koreaciv(https://github.com/Burntgogi/koreaciv)를 고쳐 만들고 이름을 바꾼 판이다.",
+         "used_in": "저장소 전체의 코드·디자인·문서·수업안 (자료·글꼴·생성 그림 제외)", "basis": "LICENSE · README.md"},
+        {"key": "images-chatgpt", "kind": "image", "title": "자개 아이콘 100개, 표지, 지형 타일 그림 (AI 생성)", "publisher": "ChatGPT(OpenAI) 이미지 생성 — 주문·다듬기: 제작자",
+         "url": "https://openai.com/policies/row-terms-of-use/", "license": "OpenAI 이용약관에 따른 산출물", "license_short": "AI 생성 (OpenAI 약관)",
+         "license_note": "2026-12-22 에 생성했다. 약관은 법이 허용하는 범위에서 산출물의 권리를 이용자에게 넘긴다. 산출물은 유일하지 않을 수 있고, 저작권 보호 여부는 나라마다 다르다. 자세한 기록은 site/img/README.md.",
+         "used_in": "화면 단추·렌즈·지도 배지의 아이콘, 첫 화면 표지, 지도 칸의 풍경 그림과 바닥 무늬 (site/img/)", "basis": "site/img/README.md · tools/build_icons.py · tools/build_tiles.py"},
         {"key": "inspiration-usaciv", "kind": "inspiration", "title": "usaciv — the United States as a strategy game", "publisher": "karpathy.ai",
          "url": "https://karpathy.ai/usaciv/", "license": "해당 없음", "license_short": "해당 없음 (착안)",
          "license_note": ("착안만 했다 (Andrej Karpathy). 자료 출처가 아니며, 원작의 코드·그림·자료를 가져오지 않았다. 원작에 관한 권리와 이용조건은 원작자의 것이며, "
@@ -802,7 +835,7 @@ def cite_block(out, summary):
     if wc:
         must.append(f"{wc[0]['publisher']} — ESA WorldCover 타일 {len(wc)}장 ({wc[0]['license_short']})")
     text = "\n".join([
-        "koreaciv · 신여지도 — 공공 통계로 그린 대한민국 지도 (개인·비상업 목적 공개, 정부·공공기관과 관계 없음)",
+        "korea-stat — 공공 통계로 그린 대한민국 지도 (개인·비상업 목적 공개, 정부·공공기관과 관계 없음)",
         f"자료: {', '.join(top)} 등 {len(pubs)}개 기관·출처의 공개 자료 {len(out)}건을 가공 (인구 기준 {summary['population_vintage']}, 빌드 {summary['built']})",
         *must,
         "출처별 이용허락과 조건: 사이트의 출처 페이지(sources/)와 저장소의 NOTICE.md"])
@@ -841,6 +874,7 @@ def main():
                     "vintage": e.get("vintage") or e.get("retrieved", "")[:10], "url": e.get("url"),
                     "file": e.get("file"), "sha256": e.get("sha256"), "bytes": e.get("bytes"),
                     "retrieved": e.get("retrieved"), "group": grp, "used_in": use})
+    out += local_sources(m)
     pm = load_json(raw("population", "manifest.json"))
     for k, e in sorted(pm.items()):
         use = next((v for p, v in POP_USE.items() if k.startswith(p)), None)
@@ -923,6 +957,7 @@ def main():
     if never:
         raise ValueError(f"어느 판에서도 쓰지 않는 출처가 목록에 들어옴: {never}")
     lic_note = apply_licenses(out)
+    local_licenses(out)
     for x in out:
         if x.get("license_page"):
             # 이용허락: 같이 저장한 공공데이터포털 자료 쪽의 '이용허락범위' 표시 (build_sources.portal_license 가 읽음)

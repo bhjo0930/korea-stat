@@ -26,7 +26,7 @@ from lib.common import build, load_json, profile_cache, rnd, save_json, site
 
 PHASE = "6"
 SNAP_LENSES = profile_cache("lenses_pre6.json")
-UNIV_CSV = os.environ.get("KOREACIV_UNIV_CSV") or build("layers", "universities.csv")
+UNIV_CSV = os.environ.get("KOREA_STAT_UNIV_CSV") or build("layers", "universities.csv")
 UNIV_N = 20
 PER_CAPITA_MIN_POP = 100000
 Z_MID, Z_NEAR = 2.0, 3.2

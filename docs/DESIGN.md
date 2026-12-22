@@ -1,4 +1,4 @@
-# koreaciv 설계서 — 대한민국을 전략 게임 지도로
+# korea-stat 설계서 — 대한민국을 전략 게임 지도로
 
 기준일 2026-11-26. 원본: <https://karpathy.ai/usaciv/> ("usaciv — the United States as a strategy game").
 

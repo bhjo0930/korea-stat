@@ -8,7 +8,7 @@ port = srv.server_address[1]; threading.Thread(target=srv.serve_forever, daemon=
 base = f"http://127.0.0.1:{port}/"
 with sync_playwright() as p:
     b = p.chromium.launch()
-    for path in ["", "#city=12&lens=density", "yeojido/", "yeojido/#city=12", "sources/", "edu/"]:
+    for path in ["", "#city=12&lens=density", "sources/", "edu/"]:
         ctx = b.new_context(); pg = ctx.new_page(); ext, n, errs = [], 0, []
         def onreq(r):
             global n

@@ -1,12 +1,13 @@
 // 지형 그리기: 바다 · 갯벌 · 외국 땅 · 대한민국 땅(표고 + 피복 바탕, 피복 무늬, 기복 무늬) · 호수 · 강 · 해안 · 시군구/시도 경계 · 휴전선 · 렌즈 색.
 // 화면 밖 캔버스에 512 px 조각(tile)으로 그려 두고, 이동할 때는 복사만 한다. 확대 비율이나 렌즈가 바뀌면 다시 그린다.
 // 피복(기후에너지환경부 세분류 토지피복지도 도엽 통계를 칸에 나눈 값, 두 판 공용): 바탕색은 표고색과 칸의 세부 피복 비율(활엽·침엽·혼효림, 논·밭·과수원·시설재배지 …)을
-// 섞은 색(전국 화면에서는 색만). 확대하면 대표 피복의 작은 무늬: 숲은 활엽(둥근 나무)·침엽(뾰족한 나무)·혼효(둘 다), 농경지는 논·밭·과수원·시설재배지.
-// 도엽 통계가 닿지 않는 칸(cover_src 'esa')은 대분류 비율만 있어 숲·농경지 기본 색과 무늬로 그린다.
+// 섞은 색이고, 그 위에 대표 피복의 바닥 무늬와 작은 풍경 그림(tileart.js)을 얹는다: 숲은 활엽·침엽·혼효, 농경지는 논·밭·과수원·시설재배지, 시가지는 마을·도심.
+// 도엽 통계가 닿지 않는 칸(cover_src 'esa')은 대분류 비율만 있어 종류 없는 숲·농경지 그림으로 그린다.
 // 렌즈를 켜면 피복 무늬와 수면 폴리곤은 그리지 않는다 (렌즈 색을 가리지 않게). 북한·일본·중국 칸에는 피복을 칠하지 않는다.
 
 import { EDGE_CORNERS } from '../hex.js';
 import { LensScale } from './lens.js';
+import { drawSprite, groundPattern } from './tileart.js';
 
 export const STATE_COLORS = {
   '11': '#e0473c', '12': '#9a5cc4', '26': '#2f7fd6', '27': '#ff9a1f', '28': '#17a78f', '30': '#d8458f',
@@ -15,6 +16,13 @@ export const STATE_COLORS = {
 };
 
 const TILE = 512;
+
+// 꼭짓점 배열 [x0, y0, x1, y1, …] 의 범위 상자
+function bbox(pts) {
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (let k = 0; k < pts.length; k += 2) { x0 = Math.min(x0, pts[k]); x1 = Math.max(x1, pts[k]); y0 = Math.min(y0, pts[k + 1]); y1 = Math.max(y1, pts[k + 1]); }
+  return [x0, y0, x1, y1];
+}
 
 // 표고(m) -> 바탕색. 낮은 들은 밝은 초록, 산지는 올리브·황토, 높은 곳은 회갈색
 const LAND_STOPS = [
@@ -35,6 +43,15 @@ export const CROP_RGB = { paddy: COVER_RGB.paddy, field: COVER_RGB.field, orchar
 const LEAF_KEYS = ['broadleaf', 'conifer', 'mixed', 'paddy', 'field', 'orchard', 'greenhouse', 'built', 'grass', 'wetland', 'bare', 'water'];
 export const LAKE_RGB = [86, 154, 194];
 export const TIDAL_RGB = [148, 136, 108];
+
+// 바닥 무늬의 짙기 (나머지는 표고·피복 비율을 섞은 바탕색)
+const GROUND_ALPHA = { paddy: 0.72, field: 0.72, grass: 0.5, built: 0.6, forest: 0.42, bare: 0.6, tidal: 0.6, shallow: 0.3, deep: 0.45 };
+// 칸 반지름이 이 화소보다 작으면 멀리 보는 그림 (산만 추려서)
+const FAR_RPX = 15;
+// 읍면동 단계에서 렌즈를 켰을 때 동 경계 밖(바닷가)의 물빛
+const SHORE_RGB = [96, 158, 182];
+// 시가지 비율이 이 값 이상인 칸은 도심 그림, 아니면 마을 그림 (연감 '지형 규칙'에 적는다)
+export const CITY_SHARE = 0.5;
 
 function ramp(stops, v) {
   if (v <= stops[0][0]) return stops[0][1].slice();
@@ -142,11 +159,6 @@ export class TerrainRenderer {
     this.tidal = new Float32Array(n);
     if (world.tidal) world.tidal.cells.forEach((c, t) => { this.tidal[c] = world.tidal.share[t]; });
     // 수면 폴리곤(1 km² 이상)과 강의 범위 상자 (조각마다 겹치는 것만 그린다)
-    const bbox = (pts) => {
-      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-      for (let k = 0; k < pts.length; k += 2) { x0 = Math.min(x0, pts[k]); x1 = Math.max(x1, pts[k]); y0 = Math.min(y0, pts[k + 1]); y1 = Math.max(y1, pts[k + 1]); }
-      return [x0, y0, x1, y1];
-    };
     this.lakes = (world.lakes || []).map((l) => ({ ...l, bb: l.rings.map(bbox).reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]) }));
     this.rivers = (world.rivers || []).map((r) => ({ ...r, bb: bbox(r.pts) }));
     // 칸 바탕색
@@ -199,6 +211,16 @@ export class TerrainRenderer {
       this.base[i] = mul(c, 1 + shade);
     }
     this.isLand = (i) => i >= 0 && (this.owner[i] >= 0 || this.foreign[i] === 1);
+    // 멀리서 볼 때 산 그림을 세울 칸: 높은 칸부터, 이미 고른 칸과 맞닿지 않게. 산 칸은 모두 고른 칸이거나 그 이웃이다
+    this.summit = new Uint8Array(n);
+    const mts = [];
+    for (let i = 0; i < n; i++) if (this.relief[i] >= 2 && this.isLand(i)) mts.push(i);
+    mts.sort((a, b) => this.elev[b] - this.elev[a]);
+    for (const i of mts) {
+      let ok = 1;
+      for (let d = 0; d < 6; d++) { const j = this.nb[i * 6 + d]; if (j >= 0 && this.summit[j]) ok = 0; }
+      this.summit[i] = ok;
+    }
     this.cache = new Map();
     this.old = null;
     this.key = '';
@@ -252,6 +274,14 @@ export class TerrainRenderer {
     this.invalidate();
   }
 
+  // 읍면동 단계: {local, split, values(동마다의 값) 또는 null, coast} 또는 null. 값이 있으면 렌즈를 작은 칸으로 칠하고, 없으면 경계만 긋는다
+  setLocal(v) {
+    const o = this.loc;
+    if (o === v || (o && v && o.split === v.split && o.values === v.values && o.local === v.local)) return;
+    this.loc = v;
+    this.invalidate();
+  }
+
   invalidate() {
     this.old = null;
     this.cache = new Map();
@@ -287,6 +317,8 @@ export class TerrainRenderer {
       for (let tx = tx0; tx <= tx1; tx++) {
         const id = tx + ',' + ty;
         let c = tiles.get(id);
+        // 쓴 조각을 Map 의 맨 뒤로 옮긴다 (맨 앞이 가장 오래 안 쓴 조각)
+        if (c && create) { tiles.delete(id); tiles.set(id, c); }
         if (!c && create) {
           if (performance.now() - t0 > 30 && tiles.size > 0) {
             missing++;
@@ -301,6 +333,11 @@ export class TerrainRenderer {
         const sy = ((wy - cam.y) * cam.scale + cam.vh / 2) * dpr;
         ctx.drawImage(c, Math.round(sx), Math.round(sy), Math.ceil(TILE * k) + 1, Math.ceil(TILE * k) + 1);
       }
+    }
+    // 조각 상한: 보이는 조각 × 1.6 + 4. 같은 축척에서 지도를 오래 옮겨도 메모리가 늘지 않게 오래 안 쓴 조각부터 버린다
+    if (create && Number.isFinite(t0)) {
+      const cap = Math.max(8, Math.ceil((tx1 - tx0 + 1) * (ty1 - ty0 + 1) * 1.6) + 4);
+      for (const id of tiles.keys()) { if (tiles.size <= cap) break; tiles.delete(id); }
     }
     return missing;
   }
@@ -319,36 +356,32 @@ export class TerrainRenderer {
     const rpx = G.R * s; // 칸 반지름 (px)
     const lens = this.lensScale;
     const lensVals = this.lens ? this.lens.values : null;
+    const loc = this.loc, locVals = loc && lens ? loc.values : null;
+    const locEdges = loc && loc.local.levels[loc.split].R * s >= 3;
 
     // 1. 바탕
     for (const i of cells) {
       let col = this.base[i];
       const land = this.owner[i] >= 0;
-      if (lens && land) col = mix(gray(col), [236, 232, 222], 0.35);
+      // 읍면동 단계에서는 동 경계 안쪽만 렌즈 색을 칠하므로 바닷가 칸의 나머지는 물빛으로 둔다
+      if (locVals && land) col = SHORE_RGB;
+      else if (lens && land) col = mix(gray(col), [236, 232, 222], 0.35);
       ctx.beginPath();
       G.pathHex(ctx, i, s, ox, oy, 1.02);
       ctx.fillStyle = css(col);
       ctx.fill();
     }
+    // 바닥 무늬: 대표 피복과 물의 깊이마다 한 장. 렌즈를 켜면 바다만
+    this.drawGround(ctx, cells, s, ox, oy, tx, ty, rpx, !!lens);
     // 수면 폴리곤 (1 km² 이상, OpenStreetMap 대체 자료). 렌즈를 켜면 그리지 않는다
     if (!lens) this.drawLakes(ctx, s, ox, oy, tw, rpx);
-    // 바다 물결 무늬 (먼바다에 드문드문)
-    if (rpx > 6 && !lens) {
-      ctx.strokeStyle = 'rgba(190,220,240,0.22)';
-      ctx.lineWidth = Math.max(0.8, rpx * 0.06);
-      for (const i of cells) {
-        if (this.isLand(i) || hash(i + 7) > 0.18) continue;
-        const x = (G.cx[i] - ox) * s + (hash(i + 1) - 0.5) * rpx, y = (G.cy[i] - oy) * s + (hash(i + 2) - 0.5) * rpx;
-        const w = rpx * 0.35;
-        ctx.beginPath();
-        ctx.moveTo(x - w, y);
-        ctx.quadraticCurveTo(x - w / 2, y - w * 0.45, x, y);
-        ctx.quadraticCurveTo(x + w / 2, y + w * 0.45, x + w, y);
-        ctx.stroke();
-      }
-    }
     // 2. 렌즈 색
-    if (lens) {
+    if (locVals) {
+      loc.local.paint(ctx, loc.split, s, ox, oy, tw, (d) => {
+        const v = locVals[d], c = lens.rgb(v);
+        return this.filter && !(c && this.filter(v)) ? 'rgb(74,76,82)' : c ? css(c) : 'rgb(158,157,153)';
+      });
+    } else if (lens) {
       for (const i of cells) {
         if (this.owner[i] < 0) continue;
         const v = lensVals[i];
@@ -375,144 +408,186 @@ export class TerrainRenderer {
       }
     }
     // 칸 테두리 (아주 옅게)
-    if (rpx > 5) {
+    if (rpx > 5 && !locVals) {
       ctx.strokeStyle = lens ? 'rgba(40,30,20,0.10)' : 'rgba(30,40,20,0.10)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       for (const i of cells) if (this.isLand(i)) G.pathHex(ctx, i, s, ox, oy);
       ctx.stroke();
     }
-    // 3. 피복·갯벌 무늬 (렌즈를 켜면 그리지 않는다), 기복 무늬
-    if (!lens && rpx >= 7) this.drawCover(ctx, cells, s, ox, oy, rpx);
-    this.drawRelief(ctx, cells, s, ox, oy, rpx, !!lens);
+    // 3. 산줄기 (계산한 분수계, ridges.json) — 강이 그 위로 지나가게 강보다 먼저
+    this.drawRidges(ctx, s, ox, oy, rpx, !!lens, tw);
     // 4. 강
     this.drawRivers(ctx, s, ox, oy, rpx, !!lens, tw);
+    // 4b. 풍경 그림: 산·숲·마을. 선이 그림 뒤로 지나가 서 있는 것처럼 보인다
+    this.drawScenery(ctx, cells, s, ox, oy, rpx, !!lens);
     // 5. 해안선·경계
-    this.drawEdges(ctx, cells, s, ox, oy, rpx, !!lens);
+    this.drawEdges(ctx, cells, s, ox, oy, rpx, !!lens, locEdges ? (locVals ? 'none' : 'coast') : 'all');
+    if (locEdges) this.drawLocalEdges(ctx, s, ox, oy, tw, !!locVals);
     return cv;
   }
 
-  drawRelief(ctx, cells, s, ox, oy, rpx, lensOn) {
+  // 바닥 무늬 이름. 외국 땅·호수 칸과 피복이 없는 칸은 null (바탕색만)
+  groundKind(i) {
+    if (this.owner[i] < 0) return this.foreign[i] || this.water[i] === 3 ? null : this.water[i] === 4 ? 'tidal' : this.water[i] === 1 ? 'deep' : 'shallow';
+    if (this.isLakeCell(i)) return null;
+    const k = this.coverKind(i);
+    if (k === 'broadleaf' || k === 'conifer' || k === 'mixed') return 'forest';
+    if (k === 'crop') return 'paddy';
+    if (k === 'orchard' || k === 'wetland') return 'grass';
+    if (k === 'greenhouse') return 'field';
+    return GROUND_ALPHA[k] ? k : null;
+  }
+
+  // 같은 무늬의 칸을 한 길로 모아 한 번에 칠한다. 멀리서는 옅게 (바탕색이 읽히게), 가까이서는 또렷하게
+  drawGround(ctx, cells, s, ox, oy, tx, ty, rpx, lensOn) {
+    const near = Math.min(1, Math.max(0, (rpx - 7) / 9));
+    if (!near) return;
     const G = this.grid;
-    if (rpx < 5.5) {
-      // 작게 보일 때: 산·고봉 칸에 작은 봉우리 하나씩 (산줄기가 읽히게), 구릉은 살짝 어둡게
-      for (const i of cells) {
-        const rl = this.relief[i];
-        if (!this.isLand(i) || rl === 0 || this.isLakeCell(i)) continue;
-        const x = (G.cx[i] - ox) * s + (hash(i + 11) - 0.5) * rpx * 0.3;
-        const y = (G.cy[i] - oy) * s + (hash(i + 13) - 0.5) * rpx * 0.3;
-        const base = this.base[i];
-        if (rl === 1) {
-          if (lensOn) continue;
-          ctx.beginPath();
-          G.pathHex(ctx, i, s, ox, oy, 0.85);
-          ctx.fillStyle = 'rgba(60,70,30,0.10)';
-          ctx.fill();
-          continue;
-        }
-        const h = rpx * (rl === 3 ? 1.9 : 1.45), w = rpx * (rl === 3 ? 1.1 : 0.9);
-        const dark = lensOn ? [40, 32, 24] : this.foreign[i] ? [104, 98, 90] : [96, 82, 64];
-        const a = lensOn ? 0.4 : 1;
-        ctx.beginPath();
-        ctx.moveTo(x - w, y + h * 0.45);
-        ctx.lineTo(x, y - h * 0.55);
-        ctx.lineTo(x + w, y + h * 0.45);
-        ctx.closePath();
-        ctx.fillStyle = css(dark, a);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.moveTo(x - w, y + h * 0.45);
-        ctx.lineTo(x, y - h * 0.55);
-        ctx.lineTo(x, y + h * 0.45);
-        ctx.closePath();
-        ctx.fillStyle = rl === 3 ? `rgba(250,250,255,${a})` : css(this.foreign[i] ? [176, 170, 160] : [188, 172, 140], a);
-        ctx.fill();
-      }
-      return;
-    }
+    const groups = new Map();
     for (const i of cells) {
-      if (!this.isLand(i) || this.isLakeCell(i)) continue;
-      const rl = this.relief[i];
-      if (rl === 0) continue;
-      const x = (G.cx[i] - ox) * s + (hash(i + 11) - 0.5) * rpx * 0.25;
-      const y = (G.cy[i] - oy) * s + (hash(i + 13) - 0.5) * rpx * 0.2;
-      const fg = this.foreign[i] === 1;
-      const base = this.base[i];
-      const alpha = lensOn ? 0.38 : 1;
-      if (rl === 1) {
-        const dark = lensOn ? [40, 32, 24] : mul(base, fg ? 0.78 : 0.72);
-        const light = lensOn ? [255, 255, 255] : mix(base, [255, 252, 225], 0.3);
-        this.hills(ctx, x, y, rpx, dark, light, alpha, i);
-      } else {
-        // 산은 바탕과 다른 바위빛으로: 산줄기가 띠처럼 읽히게
-        const dark = lensOn ? [40, 32, 24] : fg ? [104, 98, 90] : [98, 84, 66];
-        const light = lensOn ? [255, 255, 255] : fg ? [176, 170, 160] : [186, 170, 140];
-        this.mountains(ctx, x, y, rpx, dark, light, alpha, i, rl === 3, fg);
+      if (lensOn && this.owner[i] >= 0) continue;
+      const k = this.groundKind(i);
+      if (!k) continue;
+      let a = groups.get(k);
+      if (!a) groups.set(k, (a = []));
+      a.push(i);
+    }
+    ctx.save();
+    for (const [k, list] of groups) {
+      const pat = groundPattern(ctx, k, G.R * s * (k === 'deep' || k === 'shallow' ? 7 : k === 'tidal' ? 4.5 : 3.6), tx * TILE, ty * TILE);
+      if (!pat) break;
+      ctx.beginPath();
+      for (const i of list) G.pathHex(ctx, i, s, ox, oy, 1.01);
+      ctx.globalAlpha = GROUND_ALPHA[k] * near;
+      ctx.fillStyle = pat;
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // 풍경 그림. 칸 번호가 위에서 아래로 늘어나므로 아래 칸의 그림이 위 칸을 가린다.
+  // 멀리서는 산과 고봉만 추려서 크게(summit), 확대하면 구릉·숲·과수원·시설재배지·시가지·습지·나지까지. 렌즈를 켜면 기복만 옅은 잿빛으로
+  drawScenery(ctx, cells, s, ox, oy, rpx, lensOn) {
+    if (this.loc && lensOn && this.loc.values) return; // 읍면동 색 위에는 칸 그림을 얹지 않는다
+    const G = this.grid;
+    const near = rpx >= FAR_RPX;
+    ctx.save();
+    if (lensOn) ctx.globalAlpha = 0.3;
+    for (const i of cells) {
+      const x = (G.cx[i] - ox) * s + (hash(i + 11) - 0.5) * rpx * 0.22, y = (G.cy[i] - oy) * s + (hash(i + 13) - 0.5) * rpx * 0.16;
+      const h = hash(i + 5);
+      const put = (name, dx, dy, size, tone = '') => drawSprite(ctx, name, x + dx * rpx, y + dy * rpx, size * rpx, h, tone);
+      if (!this.isLand(i)) {
+        // 먼바다에 드문드문 물결
+        if (near && !lensOn && this.water[i] === 1 && hash(i + 7) < 0.05) { ctx.globalAlpha = 0.55; put('wave', 0, 0.4, 1); ctx.globalAlpha = 1; }
+        continue;
       }
+      if (this.isLakeCell(i)) continue;
+      const rl = this.relief[i];
+      const tone = lensOn ? 'lens' : this.foreign[i] ? 'foreign' : '';
+      if (rl >= 2 && (near || this.summit[i])) put(rl === 3 ? 'peak' : 'mountain', 0, near ? 0.78 : 1.1, near ? 1.95 : 3.1, tone);
+      else if (rl === 1 && near) put('hill', 0, 0.42, 1.6, tone);
+      if (!near || lensOn || this.owner[i] < 0) continue;
+      const k = this.coverKind(i);
+      if (k === 'forest' || k === 'broadleaf' || k === 'conifer' || k === 'mixed') {
+        // 산은 그림 자체가 숲이라 종류를 알리는 나무만 아래 귀퉁이에 작게
+        const kind = k === 'forest' ? 'broadleaf' : k;
+        if (rl >= 2) put(kind, h < 0.5 ? -0.42 : 0.42, 0.86, 0.85);
+        else if (rl === 1) put(kind, h < 0.5 ? -0.3 : 0.3, 0.72, 1.05);
+        else put(kind, 0, 0.55, 1.45);
+      } else if (k === 'built') put(this.share.built && this.share.built[i] >= CITY_SHARE ? 'city' : 'town', 0, rl ? 0.8 : 0.66, rl ? 1.3 : 1.65);
+      else if (k === 'greenhouse') put('greenhouse', 0, 0.6, 1.4);
+      else if (k === 'orchard') put('orchard', 0, 0.55, 1.35);
+      else if (k === 'wetland' || k === 'grass' || k === 'bare') put(k, 0, 0.5, 1.25);
     }
+    ctx.restore();
   }
 
-  hills(ctx, x, y, r, dark, light, a, i) {
-    const n = hash(i + 3) > 0.5 ? 2 : 3;
-    const w = r * 0.28;
-    ctx.lineCap = 'round';
+  // 산줄기 자료 (ridges.json, 없으면 그리지 않음). 꼭짓점마다 굵기 몫(0..1)을 미리 셈한다:
+  // 표고가 높을수록 굵게, 다른 선과 닿지 않는 끝은 가늘게 뺀다 (신여지도 판의 붓 리본을 옮겨 왔다)
+  setRidges(R) {
+    this.ridges = [];
+    if (R && Array.isArray(R.lines)) {
+      const cell = 12, idx = new Map();
+      const key = (x, y) => Math.floor(x / cell) + ':' + Math.floor(y / cell);
+      R.lines.forEach((l, li) => { for (let q = 0; q < l.pts.length; q += 2) { const k = key(l.pts[q], l.pts[q + 1]); let a = idx.get(k); if (!a) idx.set(k, (a = [])); a.push(li, l.pts[q], l.pts[q + 1]); } });
+      const touches = (li, x, y) => {
+        const cx = Math.floor(x / cell), cy = Math.floor(y / cell);
+        for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+          const a = idx.get((cx + dx) + ':' + (cy + dy));
+          if (!a) continue;
+          for (let q = 0; q < a.length; q += 3) if (a[q] !== li && Math.hypot(a[q + 1] - x, a[q + 2] - y) < 10) return true;
+        }
+        return false;
+      };
+      R.lines.forEach((l, li) => {
+        const n = l.pts.length / 2;
+        if (n < 2) return;
+        const z = l.z || [];
+        let zmin = 1e9, zmax = -1e9;
+        for (const v of z) { if (v < zmin) zmin = v; if (v > zmax) zmax = v; }
+        const len = new Float32Array(n);
+        for (let k = 1; k < n; k++) len[k] = len[k - 1] + Math.hypot(l.pts[2 * k] - l.pts[2 * k - 2], l.pts[2 * k + 1] - l.pts[2 * k - 1]);
+        const total = len[n - 1] || 1;
+        const j0 = touches(li, l.pts[0], l.pts[1]), j1 = touches(li, l.pts[2 * n - 2], l.pts[2 * n - 1]);
+        const taper = Math.min(total * 0.45, 46);
+        const f = new Float32Array(n);
+        for (let k = 0; k < n; k++) {
+          const zk = z[k] ?? zmin;
+          const rel = zmax > zmin ? (zk - zmin) / (zmax - zmin) : 0.5;
+          const abs = Math.min(1, Math.max(0, (zk - 120) / 1100));
+          let w = 0.5 + 0.5 * (0.45 * rel + 0.55 * abs);
+          if (!j0) w *= 0.25 + 0.75 * Math.min(1, len[k] / taper);
+          if (!j1) w *= 0.25 + 0.75 * Math.min(1, (total - len[k]) / taper);
+          f[k] = w;
+        }
+        this.ridges.push({ t: l.t, pts: l.pts, n, f, bb: l.bb || bbox(l.pts) });
+      });
+    }
+    this.invalidate();
+  }
+
+  // 산줄기 한 줄을 굵기가 변하는 띠로 ctx 경로에 더한다 (조각 좌표)
+  ridgeRibbon(ctx, r, s, ox, oy, wpx) {
+    const { pts, n, f } = r;
+    const L = new Float32Array(2 * n), Rt = new Float32Array(2 * n);
     for (let k = 0; k < n; k++) {
-      const hx = x + (k - (n - 1) / 2) * w * 1.15 + (hash(i * 3 + k) - 0.5) * w * 0.3;
-      const hy = y + (k % 2 ? -w * 0.35 : w * 0.25);
-      ctx.beginPath();
-      ctx.moveTo(hx - w * 0.75, hy + w * 0.25);
-      ctx.quadraticCurveTo(hx, hy - w * 0.95, hx + w * 0.75, hy + w * 0.25);
-      ctx.fillStyle = css(light, a * 0.7);
-      ctx.fill();
-      ctx.strokeStyle = css(dark, a * 0.85);
-      ctx.lineWidth = Math.max(1, r * 0.07);
-      ctx.stroke();
+      const x = (pts[2 * k] - ox) * s, y = (pts[2 * k + 1] - oy) * s;
+      const a = k > 0 ? k - 1 : k, b = k < n - 1 ? k + 1 : k;
+      let tx = pts[2 * b] - pts[2 * a], ty = pts[2 * b + 1] - pts[2 * a + 1];
+      const tl = Math.hypot(tx, ty) || 1;
+      tx /= tl; ty /= tl;
+      const hw = Math.max(0.2, wpx * f[k]) / 2;
+      L[2 * k] = x - ty * hw; L[2 * k + 1] = y + tx * hw;
+      Rt[2 * k] = x + ty * hw; Rt[2 * k + 1] = y - tx * hw;
     }
+    ctx.moveTo(L[0], L[1]);
+    for (let k = 1; k < n; k++) ctx.lineTo(L[2 * k], L[2 * k + 1]);
+    for (let k = n - 1; k >= 0; k--) ctx.lineTo(Rt[2 * k], Rt[2 * k + 1]);
+    ctx.closePath();
   }
 
-  mountains(ctx, x, y, r, dark, light, a, i, peak, fg) {
-    const peaks = peak ? [[0, 0, 1.15]] : hash(i + 5) > 0.45 ? [[-0.28, 0.12, 0.72], [0.22, 0, 0.95]] : [[0, 0.02, 0.95]];
-    if (peak) peaks.push([-0.42, 0.2, 0.6], [0.4, 0.18, 0.55]);
-    peaks.sort((p, q) => p[2] - q[2]);
-    for (const [dx, dy, k] of peaks) {
-      const h = r * 0.92 * k, w = r * 0.6 * k;
-      const px = x + dx * r, py = y + dy * r + h * 0.42;
-      // 그늘 쪽 (오른쪽)
-      ctx.beginPath();
-      ctx.moveTo(px - w, py);
-      ctx.lineTo(px, py - h);
-      ctx.lineTo(px + w, py);
-      ctx.closePath();
-      ctx.fillStyle = css(dark, a);
-      ctx.fill();
-      // 볕 드는 쪽 (왼쪽)
-      ctx.beginPath();
-      ctx.moveTo(px - w, py);
-      ctx.lineTo(px, py - h);
-      ctx.lineTo(px + w * 0.05, py);
-      ctx.closePath();
-      ctx.fillStyle = css(light, a);
-      ctx.fill();
-      if (peak && k > 0.9) { // 눈 덮인 꼭대기
+  // 산줄기: 큰 분수계(3)·큰 줄기(2)는 전국 화면부터, 고을 줄기(1)는 조금 확대하면, 작은 줄기(0)는 많이 확대하면.
+  // 렌즈를 켜면 옅게 (렌즈 색을 가리지 않게)
+  drawRidges(ctx, s, ox, oy, rpx, lensOn, tw) {
+    if (!this.ridges || !this.ridges.length) return;
+    const show = [rpx >= 10, rpx >= 3.6, true, true];
+    const wid = [Math.max(1, rpx * 0.1), Math.max(1.2, rpx * 0.13), Math.max(1.8, rpx * 0.15), Math.max(2.6, rpx * 0.2)];
+    // 가까이서는 풍경 그림과 다투지 않게 옅게
+    const alpha = [0.6, 0.7, 0.85, 0.95].map((x) => x * (lensOn ? 0.45 : rpx >= 20 ? 0.6 : 1));
+    const m = 8;
+    for (let t = 0; t <= 3; t++) {
+      if (!show[t]) continue;
+      const list = this.ridges.filter((r) => r.t === t && !(r.bb[2] < ox - m || r.bb[0] > ox + tw + m || r.bb[3] < oy - m || r.bb[1] > oy + tw + m));
+      if (!list.length) continue;
+      // 밝은 테두리 (산 무늬·숲 위에서도 선이 읽히게), 그 위에 짙은 밤색 띠
+      for (const [grow, fill] of [[1, `rgba(246,232,200,${0.45 * alpha[t]})`], [0, `rgba(66,42,24,${alpha[t]})`]]) {
         ctx.beginPath();
-        ctx.moveTo(px - w * 0.38, py - h * 0.62);
-        ctx.lineTo(px, py - h);
-        ctx.lineTo(px + w * 0.38, py - h * 0.62);
-        ctx.lineTo(px + w * 0.12, py - h * 0.7);
-        ctx.lineTo(px - w * 0.05, py - h * 0.58);
-        ctx.lineTo(px - w * 0.2, py - h * 0.68);
-        ctx.closePath();
-        ctx.fillStyle = `rgba(250,250,255,${a})`;
+        for (const r of list) this.ridgeRibbon(ctx, r, s, ox, oy, wid[t] + grow * Math.max(1.4, rpx * 0.08));
+        ctx.fillStyle = fill;
         ctx.fill();
       }
-      ctx.beginPath();
-      ctx.moveTo(px - w, py);
-      ctx.lineTo(px, py - h);
-      ctx.lineTo(px + w, py);
-      ctx.strokeStyle = css(mul(dark, 0.7), a * 0.8);
-      ctx.lineWidth = Math.max(0.8, r * 0.05);
-      ctx.lineJoin = 'round';
-      ctx.stroke();
     }
   }
 
@@ -570,109 +645,25 @@ export class TerrainRenderer {
     ctx.restore();
   }
 
-  // 피복 무늬: 칸의 가장 많은 피복에 작은 기호. 산(기복 2 이상) 칸의 숲은 봉우리 무늬가 대신한다.
-  drawCover(ctx, cells, s, ox, oy, rpx) {
-    const G = this.grid;
-    const u = rpx / 10;
+  // 읍면동 단계의 경계선: 바닷가(렌즈를 켰을 때) · 읍면동 · 시군구 · 시도 순으로 굵어진다
+  drawLocalEdges(ctx, s, ox, oy, tw, coast) {
+    const { local, split } = this.loc, P = local.edges(split, s, ox, oy, tw), k = Math.min(2, Math.max(1, (this.grid.R * s) / 60));
     ctx.save();
     ctx.lineCap = 'round';
-    for (const i of cells) {
-      const x = (G.cx[i] - ox) * s, y = (G.cy[i] - oy) * s;
-      if (this.owner[i] < 0) {
-        if (this.water[i] === 4) { // 갯벌: 진흙 점과 물골
-          ctx.fillStyle = 'rgba(92,78,56,0.45)';
-          for (let k = 0; k < 7; k++) {
-            const px = x + (hash(i * 7 + k) - 0.5) * rpx * 1.3, py = y + (hash(i * 11 + k) - 0.5) * rpx * 1.1;
-            ctx.beginPath(); ctx.arc(px, py, Math.max(0.6, u * 0.45), 0, Math.PI * 2); ctx.fill();
-          }
-          ctx.strokeStyle = 'rgba(120,170,200,0.55)';
-          ctx.lineWidth = Math.max(0.7, u * 0.35);
-          ctx.beginPath();
-          ctx.moveTo(x - 5 * u, y + 2 * u); ctx.quadraticCurveTo(x - 1 * u, y - 1 * u, x + 1 * u, y + 2.5 * u); ctx.quadraticCurveTo(x + 3 * u, y + 5 * u, x + 6 * u, y + 3 * u);
-          ctx.stroke();
-        }
-        continue;
-      }
-      if (this.isLakeCell(i)) continue;
-      const k = this.coverKind(i);
-      const rl = this.relief[i];
-      const jx = (hash(i + 21) - 0.5) * 2 * u, jy = (hash(i + 23) - 0.5) * 2 * u;
-      if (k === 'forest' || k === 'broadleaf' || k === 'conifer' || k === 'mixed') {
-        // 숲: 활엽 = 둥근 나무, 침엽 = 뾰족한 나무, 혼효 = 둘 다, 종류 없음(ESA 보완) = 둥근 나무를 옅게.
-        // 산(기복 2 이상) 칸은 봉우리 무늬가 가운데를 차지하므로 아래 두 귀퉁이에 작게 둔다.
-        const spots = rl >= 2 ? [[-6.2, 5.4, 0.62], [6.2, 5.4, 0.62]] : rl === 1 ? [[-4.5, 4.5, 1], [4.8, 4.2, 1]] : [[-4, 3.5, 1], [3.8, 4, 1], [0, -3.5, 1]];
-        spots.forEach(([dx, dy, sc], q) => {
-          const px = x + dx * u + jx * 0.5, py = y + dy * u + jy * 0.5;
-          const kind = k === 'mixed' ? (q % 2 ? 'conifer' : 'broadleaf') : k;
-          if (kind === 'conifer') this.conifer(ctx, px, py, u * sc);
-          else this.broadleaf(ctx, px, py, u * sc, kind === 'forest' ? 0.75 : 1);
-        });
-      } else if (k === 'paddy' || k === 'crop') { // 논: 물 댄 칸 줄 (가로선 + 두렁). 종류 없는 농경지는 가로선만 옅게
-        ctx.strokeStyle = k === 'paddy' ? 'rgba(60,104,44,0.46)' : 'rgba(90,100,50,0.32)';
-        ctx.lineWidth = Math.max(0.7, u * 0.38);
-        ctx.beginPath();
-        for (const dy of [-3.5, 0, 3.5]) { ctx.moveTo(x - 5.5 * u + jx, y + dy * u + jy); ctx.lineTo(x + 5.5 * u + jx, y + dy * u + jy); }
-        if (k === 'paddy') for (const dx of [-2, 2.5]) { ctx.moveTo(x + dx * u + jx, y - 3.5 * u + jy); ctx.lineTo(x + dx * u + jx, y + 3.5 * u + jy); }
-        ctx.stroke();
-      } else if (k === 'field') { // 밭: 비스듬한 이랑
-        ctx.strokeStyle = 'rgba(118,84,44,0.5)';
-        ctx.lineWidth = Math.max(0.7, u * 0.38);
-        ctx.beginPath();
-        for (const d of [-4, -1.3, 1.4, 4.1]) { ctx.moveTo(x + (d - 2.5) * u + jx, y + 3.5 * u + jy); ctx.lineTo(x + (d + 2.5) * u + jx, y - 3.5 * u + jy); }
-        ctx.stroke();
-      } else if (k === 'orchard') { // 과수원: 줄 맞춘 작은 나무 (줄기 + 둥근 잎)
-        for (const dx of [-3.8, 0, 3.8]) for (const dy of [-2.6, 2.2]) {
-          const px = x + dx * u + jx, py = y + dy * u + jy;
-          ctx.strokeStyle = 'rgba(92,64,36,0.6)';
-          ctx.lineWidth = Math.max(0.6, u * 0.3);
-          ctx.beginPath(); ctx.moveTo(px, py + 0.4 * u); ctx.lineTo(px, py + 1.6 * u); ctx.stroke();
-          ctx.fillStyle = 'rgba(70,96,30,0.7)';
-          ctx.beginPath(); ctx.arc(px, py - 0.2 * u, 1.05 * u, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = 'rgba(214,92,64,0.75)';
-          ctx.beginPath(); ctx.arc(px + 0.4 * u, py - 0.5 * u, 0.32 * u, 0, Math.PI * 2); ctx.fill();
-        }
-      } else if (k === 'greenhouse') { // 시설재배지: 둥근 지붕 비닐하우스 줄
-        for (const dy of [-2.2, 2.4]) for (const dx of [-4.6, -0.6]) {
-          const px = x + dx * u + jx, py = y + dy * u + jy, w = 3.6 * u, h = 1.6 * u;
-          ctx.fillStyle = 'rgba(246,246,240,0.85)';
-          ctx.beginPath(); ctx.moveTo(px, py + h); ctx.lineTo(px, py + h * 0.35); ctx.quadraticCurveTo(px + w / 2, py - h * 0.6, px + w, py + h * 0.35); ctx.lineTo(px + w, py + h); ctx.closePath(); ctx.fill();
-          ctx.strokeStyle = 'rgba(120,128,120,0.6)';
-          ctx.lineWidth = Math.max(0.5, u * 0.18);
-          ctx.stroke();
-        }
-      } else if (k === 'built') { // 시가지: 작은 건물 덩어리
-        const blocks = [[-4, -1, 2.6, 3.2], [-1, -3, 2.4, 5.2], [1.8, 0, 2.8, 2.6], [-2.5, 2.6, 3, 2]];
-        for (const [dx, dy, w, h] of blocks) {
-          ctx.fillStyle = 'rgba(78,70,72,0.5)';
-          ctx.fillRect(x + dx * u + jx, y + dy * u + jy, w * u, h * u);
-          ctx.fillStyle = 'rgba(235,228,220,0.45)';
-          ctx.fillRect(x + dx * u + jx, y + dy * u + jy, w * u, Math.max(0.6, 0.5 * u));
-        }
-      }
-    }
+    ctx.lineJoin = 'round';
+    const line = (p, color, w) => { ctx.strokeStyle = color; ctx.lineWidth = w * k; ctx.stroke(p); };
+    if (coast) line(P.coast, 'rgba(255,255,255,0.75)', 1.4);
+    line(P.dong, coast ? 'rgba(255,255,255,0.55)' : 'rgba(20,24,14,0.45)', coast ? 0.9 : 2.2);
+    if (!coast) line(P.dong, 'rgba(255,250,228,0.8)', 0.9);
+    line(P.sgg, 'rgba(20,18,14,0.75)', 3);
+    line(P.sgg, 'rgba(255,246,214,0.95)', 1.3);
+    line(P.sido, 'rgba(20,18,14,0.9)', 4.6);
+    line(P.sido, '#ffd978', 2);
     ctx.restore();
   }
 
-  // 활엽수: 둥근 잎 (짙은 둘레 + 밝은 볕)
-  broadleaf(ctx, px, py, u, a = 1) {
-    ctx.fillStyle = `rgba(38,74,36,${0.66 * a})`;
-    ctx.beginPath(); ctx.arc(px, py - 0.6 * u, 1.75 * u, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = `rgba(132,184,96,${0.6 * a})`;
-    ctx.beginPath(); ctx.arc(px - 0.5 * u, py - 1.1 * u, 0.8 * u, 0, Math.PI * 2); ctx.fill();
-  }
-
-  // 침엽수: 두 층 뾰족한 나무 (짙은 청록)
-  conifer(ctx, px, py, u) {
-    ctx.fillStyle = 'rgba(18,52,40,0.78)';
-    ctx.beginPath();
-    ctx.moveTo(px, py - 3.1 * u); ctx.lineTo(px + 1.45 * u, py - 0.6 * u); ctx.lineTo(px + 0.7 * u, py - 0.6 * u);
-    ctx.lineTo(px + 1.8 * u, py + 1.3 * u); ctx.lineTo(px - 1.8 * u, py + 1.3 * u); ctx.lineTo(px - 0.7 * u, py - 0.6 * u);
-    ctx.lineTo(px - 1.45 * u, py - 0.6 * u); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = 'rgba(70,40,24,0.7)';
-    ctx.fillRect(px - 0.25 * u, py + 1.3 * u, 0.5 * u, 0.8 * u);
-  }
-
-  drawEdges(ctx, cells, s, ox, oy, rpx, lensOn) {
+  // mode: 'all' 전부, 'coast' 해안선과 휴전선만(읍면동 경계를 따로 그릴 때), 'none' 휴전선만
+  drawEdges(ctx, cells, s, ox, oy, rpx, lensOn, mode = 'all') {
     const G = this.grid;
     const own = this.owner, cnty = this.county;
     const corner = G.corner;
@@ -686,7 +677,7 @@ export class TerrainRenderer {
     // 해안선: 육지 칸과 바다 칸 사이 (모래빛)
     ctx.beginPath();
     for (const i of cells) {
-      if (!this.isLand(i)) continue;
+      if (!this.isLand(i) || (mode === 'none' && this.owner[i] >= 0)) continue;
       for (let d = 0; d < 6; d++) {
         const j = this.nb[i * 6 + d];
         if (j >= 0 && !this.isLand(j)) {
@@ -700,7 +691,7 @@ export class TerrainRenderer {
     ctx.lineWidth = Math.max(1, rpx * 0.09);
     ctx.stroke();
     // 시군구 경계 (확대했을 때만)
-    if (rpx >= 11) {
+    if (rpx >= 11 && mode === 'all') {
       ctx.beginPath();
       for (const i of cells) {
         if (own[i] < 0) continue;
@@ -728,7 +719,7 @@ export class TerrainRenderer {
     const inset = Math.min(0.2, (band / 2 + 0.5) / rpx);
     for (const i of cells) {
       const o = own[i];
-      if (o < 0) continue;
+      if (o < 0 || mode !== 'all') continue;
       let path = null;
       for (let d = 0; d < 6; d++) {
         const j = this.nb[i * 6 + d];
@@ -747,7 +738,7 @@ export class TerrainRenderer {
     // 시도 사이의 경계선 (가운데 짙은 선)
     ctx.beginPath();
     for (const i of cells) {
-      if (own[i] < 0) continue;
+      if (own[i] < 0 || mode !== 'all') continue;
       for (let d = 0; d < 3; d++) {
         const j = this.nb[i * 6 + d];
         if (j >= 0 && own[j] >= 0 && own[j] !== own[i]) {

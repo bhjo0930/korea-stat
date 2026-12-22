@@ -1,10 +1,11 @@
 // 도시·시도·전국 패널: 인구, 시계열, 인구 피라미드, 연령 지표, 소멸위험지수, 순위, 닮은 도시
 
 import { STATE_COLORS } from '../render/terrain.js';
-import { fmtMan, fmtWon, partialNote, YIELD_ICONS } from '../render/banners.js';
+import { fmtMan, fmtWon, partialNote, YIELDS } from '../render/banners.js';
 import { KINDS, PLACE_FROM, PREC_KO, iconURL, precisionText } from '../render/layers.js';
 import { itemValue } from './tooltip.js';
 import { formatValue, unitOf } from '../render/lens.js';
+import { ico, YIELD_ICON } from './icons.js';
 
 const AGE_LABELS = Array.from({ length: 21 }, (_, k) => (k === 20 ? '100+' : `${k * 5}`));
 const STAGE_COLOR = { '매우 낮음': '#3f8f6b', '보통': '#86b86f', '주의': '#e0a94e', '소멸위험': '#d4553a', '소멸 고위험': '#a3202f' };
@@ -63,10 +64,14 @@ function pyramid(p, compact = false) {
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="인구 피라미드">${s}</svg>`;
 }
 
+// 패널 머리의 큰 수: 인구와 5년 증감 (도시·시도·전국 공통)
+function bigPop(o) {
+  return `<div class="bignum"><b>${num(o.population)}</b>명 <span class="chg ${o.growth_5y >= 0 ? 'up' : 'down'}">${sgn(o.growth_5y)} <small>5년(2020→2025)</small></span></div>`;
+}
+
 function popBlock(o, vintage) {
   const st = o.extinction_stage;
   return `
-    <div class="bignum"><b>${num(o.population)}</b>명 <span class="chg ${o.growth_5y >= 0 ? 'up' : 'down'}">${sgn(o.growth_5y)} <small>5년(2020→2025)</small></span></div>
     <h4>인구 변화 <small>주민등록, 각 12월 · ${esc(vintage)}</small></h4>${seriesChart(o.pop_series)}
     <h4>인구 피라미드 <small>5세 계급</small></h4>${pyramid(o.pyramid)}
     <div class="kv">
@@ -183,7 +188,7 @@ function econBlock(o, a, kind, P) {
   const lqJ = kind === 'city' && o.jobs && o.jobs_total ? (L) => { const v = o.jobs[L]; return v == null || NO.jobs.by[L] == null ? null : (v / o.jobs_total) / (NO.jobs.by[L] / NO.jobs.total); } : null;
   const pnP = partialNote(o, 'production');
   // 비공개 산업 주의가 걸린 산출: 값이 없거나(자료 없음) 부분 합(*)인 것
-  const undKeys = YIELD_ICONS.map(([k]) => k).filter((k) => (o.yields ? o.yields[k] : null) == null || partialNote(o, k)).map((k) => `y-${k}`).join(' ');
+  const undKeys = YIELDS.filter((k) => (o.yields ? o.yields[k] : null) == null || partialNote(o, k)).map((k) => `y-${k}`).join(' ');
   const und = o.gdp_undisclosed && o.gdp_undisclosed.length
     ? `<p class="note"${kind === 'city' ? '' : ` data-for="${undKeys}"`}>비공개 산업: ${o.gdp_undisclosed.map((x) => E.industry_ko[x]).join(', ')} — 이 산업이 든 산출은 '자료 없음'으로 둔다 (추정으로 메우지 않음).${pnP ? ` 단 생산은 비공개가 광업뿐이라 제조업 + 건설업 + 공개된 광업 몫의 합으로 냈다 (<b>* ${pnP}</b> — 비공개인 공표 단위의 광업 몫은 빼고 추정하지 않음).` : ''}</p>` : '';
   const g = o.gdp_growth;
@@ -322,7 +327,7 @@ function officeBlock(a, c) {
 
 function gicLine(g, label) {
   if (!g) return '';
-  return `<div class="lyg"><p class="lyh">🏭 일반산업단지 <small>${label}</small></p><p class="dim sm">단지 ${esc(g.count)}곳 · 지정면적 ${g.area_km2.toLocaleString('ko-KR', { maximumFractionDigits: 2 })} km² · 가동업체 ${g.operating.toLocaleString('ko-KR')}곳 (입주 ${g.tenants.toLocaleString('ko-KR')})</p></div>`;
+  return `<div class="lyg"><p class="lyh">${ico('factory')} 일반산업단지 <small>${label}</small></p><p class="dim sm">단지 ${esc(g.count)}곳 · 지정면적 ${g.area_km2.toLocaleString('ko-KR', { maximumFractionDigits: 2 })} km² · 가동업체 ${g.operating.toLocaleString('ko-KR')}곳 (입주 ${g.tenants.toLocaleString('ko-KR')})</p></div>`;
 }
 
 // 발전설비: 소재 시군구별 연료원 설비용량 합 (EPSIS 발전기 현황)
@@ -331,7 +336,7 @@ const FUEL_COLOR = { nuclear: '#d6b11f', coal: '#4a4440', coal_gasification: '#6
 function powerBlock(a, pw, label) {
   const P = a.layers && a.layers.resources.power;
   if (!P) return '';
-  const head = `<p class="lyh">⚡ 발전설비 <small>${label} · 발전기 소재지 · EPSIS ${esc(P.date)}</small></p>`;
+  const head = `<p class="lyh">${ico('turbine')} 발전설비 <small>${label} · 발전기 소재지 · EPSIS ${esc(P.date)}</small></p>`;
   if (!pw || !Object.keys(pw).length) return `<div class="lyg">${head}<p class="dim sm">이 지역 소재지로 적힌 발전기가 없다.</p></div>`;
   const ks = Object.keys(pw).sort((x, y) => pw[y] - pw[x]);
   const tot = ks.reduce((t, k) => t + pw[k], 0), mx = pw[ks[0]] || 1;
@@ -364,7 +369,7 @@ function farmBlock(a, get, sido, cityId) {
   }
   const pyr = F.pigs ? F.pigs.year : '';
   const hw = !!F.cattle;   // 공개판에는 한우가 없다
-  return h ? `<div class="lyg"><p class="lyh">🌾 식량 <small>쌀 2026${hw ? ' · 한우 2026-10' : ''} · 돼지 ${esc(pyr)} <span class="note"${sido ? ' data-for="farm-pigs farm-pigs-sido"' : ''}>논벼 생산량 (2026)${hw ? ' · 한우 (2026-10, 농장 소재지)' : ''} · 돼지 (${esc(pyr)} 가축위생방역지원본부, 일반돼지만 · 방역 시스템 등록 농가${sido ? '; 시도는 가축동향조사 2026년 3분기도 — 조사가 달라 값이 다름' : ''})</span></small></p><div class="kv econ">${h}</div></div>` : '';
+  return h ? `<div class="lyg"><p class="lyh">${ico('rice')} 식량 <small>쌀 2026${hw ? ' · 한우 2026-10' : ''} · 돼지 ${esc(pyr)} <span class="note"${sido ? ' data-for="farm-pigs farm-pigs-sido"' : ''}>논벼 생산량 (2026)${hw ? ' · 한우 (2026-10, 농장 소재지)' : ''} · 돼지 (${esc(pyr)} 가축위생방역지원본부, 일반돼지만 · 방역 시스템 등록 농가${sido ? '; 시도는 가축동향조사 2026년 3분기도 — 조사가 달라 값이 다름' : ''})</span></small></p><div class="kv econ">${h}</div></div>` : '';
 }
 
 // 보훈대상자: 국가보훈부 시군구 인원 (대상구분 합계의 합 — 대상 사이 중복이 있어 실제 인원보다 많을 수 있음) ÷ 주민등록 인구
@@ -382,7 +387,7 @@ function veteransBlock(V, kind) {
     if (kind === 'state' && V.sido_row != null) h += `<div><em>원표 시도 합계 행 <small>대조용</small></em><b>${n(V.sido_row)}명</b>${V.sido_row_per_1000 != null ? `<small>천 명당 ${p(V.sido_row_per_1000)}명</small>` : ''}</div>`;
   }
   const res = (V.residual || []).length ? `<p class="note" data-for="vet-count">현재 구 하나로 나눌 수 없는 옛 구역 행 ${V.residual.map((r) => `${esc(r.name)} ${n(r.value)}명`).join(', ')}을 합에 넣었다(시군구 렌즈 값에는 없음).</p>` : '';
-  return `<div class="lyg"><p class="lyh">🎖️ 보훈대상자 <small>국가보훈부 ${esc(V.period || '')}</small></p><div class="kv econ">${h}</div><p class="note" data-for="vet-count">대상구분별 인원의 합이라 대상 사이 중복이 있어 실제 인원보다 많을 수 있다.</p>${res}</div>`;
+  return `<div class="lyg"><p class="lyh">${ico('medal')} 보훈대상자 <small>국가보훈부 ${esc(V.period || '')}</small></p><div class="kv econ">${h}</div><p class="note" data-for="vet-count">대상구분별 인원의 합이라 대상 사이 중복이 있어 실제 인원보다 많을 수 있다.</p>${res}</div>`;
 }
 
 // 주력 업종: 2020 경제총조사(전국 한 기준)와, 있으면 최신 값(시도별 사업체조사 2024 / 인천 2022)을 연도와 함께 나란히
@@ -396,7 +401,7 @@ function keyIndBlock(a, id) {
     return `<tr><th>${c} ${esc(K.short[c])}</th><td class="num">${f(v20, p20)}</td><td class="num">${v20 != null && K.national_2020[c] ? ((100 * v20) / K.national_2020[c]).toFixed(1) + '%' : '–'}</td>
       <td class="num">${yl ? f(vl, pl) + ` <small>${esc(yl)}</small>` : '<span class="dim">자료 없음</span>'}</td></tr>`;
   }).join('');
-  return `<div class="lyg"><p class="lyh">🏭 주력 업종 종사자 <small>2020 경제총조사(전국) · 최신: 시도별 사업체조사 2024, 인천 2022</small></p>
+  return `<div class="lyg"><p class="lyh">${ico('helmet')} 주력 업종 종사자 <small>2020 경제총조사(전국) · 최신: 시도별 사업체조사 2024, 인천 2022</small></p>
     <table class="tbl ki"><thead><tr><th></th><th class="num">2020</th><th class="num">전국 중</th><th class="num">최신</th></tr></thead><tbody>${rows}</tbody></table>
     <p class="note">비공개(빈 값)는 0 이 아니다. * 표시는 공개값만 더한 부분 합. '전국 중'의 분모는 2020 전국 공개값 합. 최신 값은 부산·광주·대전·울산·강원에 없다.</p></div>`;
 }
@@ -506,7 +511,7 @@ function retiredBlock(a, c) {
     if (lo === hi) return `<b>${formatValue(lo, L)}</b><small>${esc(vals.length)}곳 중 ${esc(have.length)}곳 값</small>`;
     return `<b class="rng">${formatValue(lo, L)}–${formatValue(hi, L)}</b><small>구별 범위 · ${esc(vals.length)}곳 중 ${esc(have.length)}곳 값 (합치지 않음)</small>`;
   };
-  const kv = (L, vals) => `<div><em>${esc(L.emoji)} ${esc(L.name)} <small>${esc(L.vintage || '')}</small></em>${cell(vals, L).replace(/^<b/, `<b data-k="ret-${esc(L.id)}"`)}</div>`;
+  const kv = (L, vals) => `<div><em>${esc(L.name)} <small>${esc(L.vintage || '')}</small></em>${cell(vals, L).replace(/^<b/, `<b data-k="ret-${esc(L.id)}"`)}</div>`;
   const hv = H ? ks.map((k) => H.by_county[k]) : null;
   const comp = H ? items.filter((x) => x.near === 'health') : [];
   const rest = items.filter((x) => x.near !== 'health');
@@ -606,11 +611,11 @@ function yieldStrip(o, a, kind, P) {
   const OG = kind !== 'city' && o.official && o.official.gdp ? o.official.gdp : null;
   const yr = esc(o.gdp_year_label || o.gdp_year);   // 감사 07: 화면에 그대로 잇는 값이라 미리 esc
   const r = o.ranks || {};
-  return `<div class="yields" role="group" aria-label="다섯 산출">${YIELD_ICONS.map(([k, ic]) => {
+  return `<div class="yields" role="group" aria-label="다섯 산출">${YIELDS.map((k) => {
     const pn = partialNote(o, k);
     const rk = kind === 'city' ? r[k === 'gold' ? 'gdp' : k] : null;
     const v = OG ? OG.yields[k] : o.yields ? o.yields[k] : null;
-    let tip = `<b>${ic} ${esc(YNAME[k])}</b> — ${esc(YRULE[k])} 부가가치 (명목, 생산지)`;
+    let tip = `<b>${esc(YNAME[k])}</b> — ${esc(YRULE[k])} 부가가치 (명목, 생산지)`;
     if (OG) {
       const sv = o.yields ? o.yields[k] : null, lv = OG.latest ? OG.latest.yields[k] : null;
       tip += `<br>공식 ${esc(OG.year)} (지역소득)${OG.combined ? ' · ' + esc(OG.combined) : ''}: ${v == null ? '자료 없음' : fmtWon(v) + '원'}<br>시군구 합 ${esc(String(yr || ''))}: ${sv == null ? '자료 없음' : fmtWon(sv) + '원'}${pn ? ` * (${pn})` : ''}`;
@@ -622,7 +627,7 @@ function yieldStrip(o, a, kind, P) {
       if (o.jobs && (jl || k === 'gold')) {
         const vals = k === 'gold' ? [o.jobs_total] : jl.map((L) => o.jobs[L]);
         const lab = k === 'gold' ? '전산업 종사자' : jl.map((L) => `${esc(L)} ${esc(E.ksic_ko[L])}`).join(' + ');
-        tip += `<br>👷 ${lab}: ${vals.some((x) => x == null) ? '비공개 포함' : vals.reduce((s_, x) => s_ + x, 0).toLocaleString('ko-KR') + '명'} (${esc(String(o.jobs_year_label || o.jobs_year))}, 사업장 소재지)`;
+        tip += `<br>종사자 — ${lab}: ${vals.some((x) => x == null) ? '비공개 포함' : vals.reduce((s_, x) => s_ + x, 0).toLocaleString('ko-KR') + '명'} (${esc(String(o.jobs_year_label || o.jobs_year))}, 사업장 소재지)`;
       }
     }
     if (pn) tip += `<br><span class="pmn">* 제조업 + 건설업 + 공개된 광업의 합 (${pn}, 비공개 몫은 추정해 더하지 않음)</span>`;
@@ -630,7 +635,7 @@ function yieldStrip(o, a, kind, P) {
     const vt = v == null ? '<span class="na">자료 없음</span>' : fmtWon(v);
     const sm = OG ? `공식 '${String(OG.year).slice(2)}` : rk ? `${rk}위` : '';
     const al = `${esc(YNAME[k])} ${v == null ? '자료 없음' : fmtWon(v) + '원'}${pn ? ', 부분 합계' : ''}${rk ? `, 전국 ${rk}위` : ''} — 세부 기준 보기`;
-    return `<button type="button" class="yt ${pn && !OG ? 'partial' : ''}" data-pop="${key}" aria-expanded="false" aria-label="${esc(al)}"><em>${ic} ${esc(YNAME[k])}</em><b>${vt}${pn && !OG ? '<sup class="pm">*</sup>' : ''}</b><small>${sm}</small></button>`;
+    return `<button type="button" class="yt ${pn && !OG ? 'partial' : ''}" data-pop="${key}" aria-expanded="false" aria-label="${esc(al)}">${ico(YIELD_ICON[k])}<em>${esc(YNAME[k])}</em><b>${vt}${pn && !OG ? '<sup class="pm">*</sup>' : ''}</b><small>${sm}</small></button>`;
   }).join('')}</div>`;
 }
 
@@ -670,6 +675,12 @@ function peerWhy(a, c, p, R) {
   }
   return `<span class="peer-why">${same} 가까움${d ? ` · ${d}` : ''}</span>`;
 }
+
+// 패널 탭 막대와 탭 내용 칸 (도시·시도·전국이 같은 네 갈래를 쓴다)
+function tabBar(tabs, cur, label) {
+  return `<div class="ptabs" role="tablist" aria-label="${label}">${tabs.map(([id, t]) => `<button type="button" role="tab" id="tab-${id}" data-ptab="${id}" aria-controls="ptab-${id}" aria-selected="${id === cur}" tabindex="${id === cur ? 0 : -1}" class="${id === cur ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+}
+const paneOf = (cur) => (id, html) => `<section class="ptab" role="tabpanel" id="ptab-${id}" aria-labelledby="tab-${id}"${id === cur ? '' : ' hidden'}>${html}</section>`;
 
 function frontierOf(a, sgg) {
   if (!a.layerR) return null;
@@ -743,6 +754,12 @@ export class Panel {
         for (const b of this.el.querySelectorAll('[data-sort]')) b.classList.toggle('on', b === so);
         return;
       }
+      const dl = e.target.closest('[data-dongs]');
+      if (dl) return this.fillDongs(dl);
+      const dg = e.target.closest('[data-dong]');
+      if (dg) return app.selectDong(Number(dg.dataset.dong), true);
+      const ln = e.target.closest('[data-golens]');
+      if (ln) return app.setLens(ln.dataset.golens);
       const di = e.target.closest('[data-item]');
       if (di && app.layerR) return app.selectItem(app.layerR.byId.get(di.dataset.item), true);
       const dr = e.target.closest('[data-route]');
@@ -759,7 +776,7 @@ export class Panel {
   open(html, mode) {
     this.closeNote();
     this.mode = mode;
-    this.el.innerHTML = `<button class="close" data-close title="닫기 (Esc)">×</button><div class="grip"></div>${html}`;
+    this.el.innerHTML = `<button class="close" data-close title="닫기 (Esc)" aria-label="패널 닫기">${ico('close')}</button><div class="grip"></div>${html}`;
     this.footnotes();
     this.el.hidden = false;
     this.el.scrollTop = 0;
@@ -895,7 +912,7 @@ export class Panel {
     const P = popReg();
     this.pops = P;
     const fr = frontierOf(a, c.sgg);
-    const badges = [c.kind, c.capital !== '없음' ? (c.capital === '수도' ? '★ 수도' : c.capital === '통합청사' ? '◇ 통합특별시 청사' : '◆ 도청 소재지') : null].filter(Boolean);
+    const badges = [c.kind, c.capital !== '없음' ? (c.capital === '수도' ? `${ico('star')}수도` : c.capital === '통합청사' ? `${ico('rhombus')}통합특별시 청사` : `${ico('rhombus')}도청 소재지`) : null].filter(Boolean);
     const tab = TAB_IDS.includes(a.panelTab) ? a.panelTab : 'overview';
     const nInfra = a.layerR ? a.layerR.itemsFor(new Set(c.sgg), new Set(c.footprint)).length : null;
     const TABS = [['overview', '개요'], ['econ', '경제'], ['infra', `시설·교역${nInfra ? ` <small>${nInfra}</small>` : ''}`], ['land', '땅·행정']];
@@ -907,17 +924,17 @@ export class Panel {
       const p = a.cityById.get(id), R = (c.peer_reasons || [])[k];
       return `<button type="button" data-city="${esc(p.id)}" class="peer-go"><span class="pn"><b>${esc(p.name)}</b> <small>${fmtMan(p.population)} · 고령 ${p.age.over65.toFixed(0)}%</small></span>${peerWhy(a, c, p, R && R.id === p.id ? R : null)}</button>`;
     }).join('');
-    const pane = (id, html) => `<section class="ptab" role="tabpanel" id="ptab-${id}" aria-labelledby="tab-${id}"${id === tab ? '' : ' hidden'}>${html}</section>`;
+    const pane = paneOf(tab);
     const scopeTxt = c.scope_label || c.scope;
     this.open(`
       <header style="--c:${esc(STATE_COLORS[c.sido])}">
         <div class="badges brow"><span>${badges.join(' · ')}</span>${fr ? `<span class="frontier" title="${esc(a.layers.frontier.rule)}">접경지역(시행령 ${esc(fr.article.replace('시행령 ', ''))})</span>` : ''}${tagsBlock(a, c, P)}</div>
         <h2>${esc(c.name)}</h2>
         <p class="sub">${scopeTxt ? `<span class="scope" title="${esc(c.scope || '')}">${esc(scopeTxt)}</span>` : esc(c.full)} · <a data-state="${esc(c.sido)}">${esc(s.name)}</a></p>
+        ${bigPop(c)}
       </header>
-      <div class="bignum"><b>${num(c.population)}</b>명 <span class="chg ${c.growth_5y >= 0 ? 'up' : 'down'}">${sgn(c.growth_5y)} <small>5년(2020→2025)</small></span></div>
       ${yieldStrip(c, a, 'city', P)}
-      <div class="ptabs" role="tablist" aria-label="도시 정보 분류">${TABS.map(([id, t]) => `<button type="button" role="tab" id="tab-${id}" data-ptab="${id}" aria-controls="ptab-${id}" aria-selected="${id === tab}" tabindex="${id === tab ? 0 : -1}" class="${id === tab ? 'on' : ''}">${t}</button>`).join('')}</div>
+      ${tabBar(TABS, tab, '도시 정보 분류')}
       ${pane('overview', `
         <div class="pop-charts"><figure><figcaption>인구 변화 <small>주민등록 12월</small></figcaption>${seriesChart(c.pop_series, true)}</figure><figure><figcaption>인구 피라미드 <small>5세</small></figcaption>${pyramid(c.pyramid, true)}</figure></div>
         <div class="kv kv3">
@@ -928,6 +945,7 @@ export class Panel {
         </div>
         <div class="ext ext1"><em>소멸위험지수</em><b>${c.extinction_index != null ? c.extinction_index.toFixed(2) : '자료 없음'}</b><button type="button" class="ipop" data-pop="${extTip}" aria-label="소멸위험지수 산식 보기">ⓘ</button>${refLine(a, c, 'extinction_index', c.extinction_index)}
           <span class="stage" style="background:${esc(STAGE_COLOR[st] || '#5a5a5a')};color:${badgeText(STAGE_COLOR[st] || '#5a5a5a')};text-shadow:none">${esc(st || '자료 없음')}</span></div>
+        <h4>읍면동 <small>누르면 그 동으로 확대</small></h4><div class="dongs"><button type="button" class="more" data-dongs="${esc(c.sgg.join(','))}">${ico('pin')}읍면동 목록 보기</button></div>
         <h4>순위 <small>값이 있는 도시 중 · 오른쪽 끝 = 1위 · 누르면 인접 순위</small></h4>
         <div class="rk-list">${rankRows(a, c)}</div>
         <h4>닮은 도시 <small>${esc(c.peer_rule || '인구 규모·고령 비율')}이 가까운 곳</small>${a.nation.nation.peer_rule ? `<button type="button" class="ipop" data-pop="${P(esc(a.nation.nation.peer_rule))}" aria-label="닮은 도시 고르는 규칙 보기">ⓘ</button>` : ''}</h4><div class="peers">${peers}</div>`)}
@@ -941,6 +959,65 @@ export class Panel {
     this.pops = P;
   }
 
+  // 도시 패널의 읍면동 목록: 누를 때 읍면동 자료를 불러와 채운다 (구가 여럿인 도시는 구마다 묶는다)
+  async fillDongs(btn) {
+    const a = this.app, box = btn.parentElement, codes = btn.dataset.dongs.split(',');
+    btn.disabled = true;
+    btn.textContent = '불러오는 중…';
+    const D = await a.ensureLocal();
+    if (!box.isConnected) return;
+    if (!D) { btn.disabled = false; btn.textContent = '불러오지 못했습니다 — 다시 시도'; return; }
+    box.innerHTML = codes.map((code) => {
+      const g = a.countyIndex.get(code), ks = [];
+      for (let k = 0; k < D.n; k++) if (D.sgg[k] === g) ks.push(k);
+      return (codes.length > 1 ? `<h5>${esc(a.world.counties[g].name)} <small>${ks.length}곳</small></h5>` : '') + this.dongList(ks);
+    }).join('');
+    const f = box.querySelector('button');
+    if (f) f.focus({ preventScroll: true });
+  }
+
+  dongList(ks, cur = -1) {
+    const D = this.app.local;
+    return `<div class="donglist">${ks.slice().sort((x, y) => D.pop[y] - D.pop[x]).map((k) => `<button type="button" data-dong="${k}"${k === cur ? ' class="on" aria-current="true"' : ''}>${esc(D.name[k])}<small>${num(D.pop[k])}</small></button>`).join('')}</div>`;
+  }
+
+  // 읍면동 패널: 인구·나이·세대, 시군구·시도와 견준 렌즈 값, 가게·의료기관·학교 수 (site/data/local/dongs.json)
+  showDong(d) {
+    const a = this.app, D = a.local, w = a.world, st = a.stateByCode.get(w.states[D.sido[d]].code), ct = w.counties[D.sgg[d]], V = D.vintages;
+    const city = a.cityById.get(a.countyCity[D.sgg[d]]);
+    const pop = D.pop[d], ratio = (x, y, k = 100) => (y > 0 ? (k * x) / y : null);
+    const bars = (labels, vals, unit, cls = '') => {
+      const mx = Math.max(...vals) || 1, sum = vals.reduce((t, v) => t + v, 0);
+      return `<div class="ibars ${cls}">${labels.map((t, k) => `<div class="ib"><span class="lab">${esc(t)}</span><span class="bar"><i style="width:${(100 * vals[k]) / mx}%"></i></span><span class="val">${num(vals[k])}${unit} <small>${sum ? ((100 * vals[k]) / sum).toFixed(0) : 0}%</small></span><span class="lq"></span></div>`).join('')}</div>`;
+    };
+    const rows = a.lenses.lenses.filter((l) => D.lenses[l.id]).map((l) => {
+      const f = (v) => (v == null ? '<span class="na">–</span>' : esc(formatValue(v, l)));
+      return `<tr><th><button type="button" class="tl" data-golens="${esc(l.id)}" title="${esc(l.description)} 누르면 이 렌즈로 칠한다">${esc(l.name)} <small>${esc(l.unit)}</small></button></th><td><b>${f(D.lenses[l.id][d])}</b></td><td>${f((l.by_county || l.by_sgg)[D.sgg[d]])}</td><td>${f(l.by_sido[D.sido[d]])}</td></tr>`;
+    }).join('');
+    const order = D.shop_kinds.map((_, k) => k).sort((x, y) => D.shops[d][y] - D.shops[d][x]), nShop = D.shops[d].reduce((t, v) => t + v, 0);
+    const kv = (t, v) => `<div><em>${t}</em><b>${v}</b></div>`;
+    this.open(`
+      <header style="--c:${esc(STATE_COLORS[st.code])}">
+        <div class="badges"><span>${ico('pin')}읍면동</span></div>
+        <h2>${esc(D.name[d])}</h2>
+        <p class="sub"><a data-state="${esc(st.code)}">${esc(st.name)}</a> · ${city ? `<a data-city="${esc(city.id)}">${esc(ct.name)}</a>` : esc(ct.name)}</p>
+        <div class="bignum"><b>${num(pop)}</b>명 <span class="chg"><small>${esc(V.pop)} 주민등록</small></span></div>
+      </header>
+      <div class="kv">
+        ${kv('넓이', `${esc(D.area[d].toLocaleString('ko-KR'))} <small>km²</small>`)}${kv('평균 나이(추정)', D.mean_age[d] == null ? '–' : `${esc(D.mean_age[d])}<small>세</small>`)}${kv('세대', num(D.hh[d]))}
+        ${kv('0–14세', pct(ratio(D.kid[d], pop)))}${kv('65세 이상', pct(ratio(D.old[d], pop)))}${kv('1인 세대', num(D.hh1[d]))}
+      </div>
+      <h4>견주어 보기 <small>지표를 누르면 지도에 칠한다</small></h4>
+      <table class="tbl dcmp"><thead><tr><th>지표</th><th>이 동</th><th>${esc(ct.name)}</th><th>${esc(st.short || st.name)}</th></tr></thead><tbody>${rows}</tbody></table>
+      <h4>나이 <small>10세 단위</small></h4>${bars(D.decade_labels, D.decades[d], '명')}
+      <h4>가게 <small>${num(nShop)}곳 · ${esc(V.shop)}</small></h4>${nShop ? bars(order.map((k) => D.shop_kinds[k]), order.map((k) => D.shops[d][k]), '') : '<p class="dim">실린 가게가 없습니다.</p>'}
+      <div class="kv">${kv('카페', num(D.cafe[d]))}${kv('편의점', num(D.conv[d]))}${kv('버스정류장', D.stop[d] == null ? '<span class="na">자료 없음</span>' : num(D.stop[d]))}</div>
+      <h4>의료기관 <small>${esc(V.med)}</small></h4><div class="kv">${D.med_labels.map((t, k) => kv(esc(t), num(D.med[d][k]))).join('')}</div>
+      <h4>학교 <small>${esc(V.school)}</small></h4><div class="kv">${D.school_labels.map((t, k) => kv(esc(t), num(D.school[d][k]))).join('')}</div>
+      <h4>${esc(ct.name)}의 읍면동 <small>인구순 · 누르면 이동</small></h4>${this.dongList(D.siblings(d), d)}
+      ${D.notes.map((t) => `<p class="note">${esc(t)}</p>`).join('')}`, 'dong');
+  }
+
   cityList(s, key) {
     const a = this.app;
     const val = (c) => (key === 'population' ? c.population : c.yields ? c.yields[key] : null);
@@ -951,22 +1028,21 @@ export class Panel {
   showState(s) {
     const a = this.app;
     const list = this.cityList(s, 'population');
-    const sorters = [['population', '👥 인구'], ...YIELD_ICONS.map(([k, ic]) => [k, `${ic} ${esc(YNAME[k])}`])]
+    const P = popReg(), tab = TAB_IDS.includes(a.panelTab) ? a.panelTab : 'overview', pane = paneOf(tab);
+    const sorters = [['population', `${ico('people')}인구`], ...YIELDS.map((k) => [k, ico(YIELD_ICON[k]) + esc(YNAME[k])])]
       .map(([k, t]) => `<button data-sort="${k}" class="${k === 'population' ? 'on' : ''}">${t}</button>`).join('');
     this.open(`
       <header style="--c:${esc(STATE_COLORS[s.code])}">
-        <div class="badges"><span>시도</span></div>
+        <div class="badges"><span>${ico('pin')}시도</span></div>
         <h2>${esc(s.name)}</h2><p class="sub">도시 ${esc(s.cities.length)}곳 · 칸 ${esc(s.cells)}개 · <a data-nation>전국 보고서</a></p>
+        ${bigPop(s)}
       </header>
-      ${popBlock(s, a.nation.vintage)}
-      ${veteransBlock(s.veterans, 'state')}
-      ${econBlock(s, a, 'state', this.pops = popReg())}
-      ${tradeBlock(a, s, 'state')}
-      ${freightBlock(a, s)}
-      ${this.stateOffices(s)}
-      ${terrainBlock(a, this.stateCells(s), s.code, s.land_stats)}
-      ${this.stateLayers(s)}
-      <h4>소속 도시 <small>정렬 기준을 고른다</small></h4><div class="sorters">${sorters}</div><div class="citylist">${list}</div>`, 'state');
+      ${tabBar([['overview', '개요'], ['econ', '경제'], ['infra', '시설·교역'], ['land', '땅·행정']], tab, '시도 정보 분류')}
+      ${pane('overview', `<h4>소속 도시 <small>정렬 기준을 고른다 · 누르면 이동</small></h4><div class="sorters">${sorters}</div><div class="citylist">${list}</div>${popBlock(s, a.nation.vintage)}`)}
+      ${pane('econ', econBlock(s, a, 'state', P))}
+      ${pane('infra', tradeBlock(a, s, 'state') + freightBlock(a, s) + this.stateLayers(s))}
+      ${pane('land', terrainBlock(a, this.stateCells(s), s.code, s.land_stats) + veteransBlock(s.veterans, 'state') + this.stateOffices(s))}`, 'state');
+    this.pops = P;
     this.state = s;
   }
 
@@ -999,7 +1075,7 @@ export class Panel {
     if (a.layers) {
       extra += gicLine(a.layers.resources.general_complexes.by_sido[s.code], '시도 합계');
       const M = a.layers.resources.minerals, m = M.by_sido[s.code];
-      extra += `<div class="lyg"><p class="lyh">⛏️ 가행 광산 <small>시도 집계 <span class="note">전국광산 통계(연말 기준)의 시도 집계다. 아래 광종별 수(수집 시점 가행 목록)와 기준 시점이 다르다.</span></small></p><p class="dim sm">${m
+      extra += `<div class="lyg"><p class="lyh">${ico('pickaxe')} 가행 광산 <small>시도 집계 <span class="note">전국광산 통계(연말 기준)의 시도 집계다. 아래 광종별 수(수집 시점 가행 목록)와 기준 시점이 다르다.</span></small></p><p class="dim sm">${m
         ? `금속 ${esc(m.metal ?? '자료 없음')}곳 (${esc(M.metal_date)}) · 비금속 ${esc(m.nonmetal ?? '자료 없음')}곳 (${esc(M.nonmetal_date)})`
         : '원자료에 이 시도 칸이 없음'} · 한국광해광업공단</p></div>`;
       const R = a.layers.resources;
@@ -1123,36 +1199,39 @@ export class Panel {
     if (!C) return '';
     const E = this.app.nation.econ;
     const row = (name, o, s, k) => `<tr><th>${name}</th><td class="num">${o == null ? '–' : fmtWon(o)}</td><td class="num"${k ? ` data-k="${k}"` : ''}>${s == null ? '<span class="na">자료 없음</span>' : fmtWon(s)}</td><td class="num">${o == null || s == null ? '–' : (o - s >= 0 ? '+' : '') + fmtWon(o - s)} <small>${o == null || s == null ? '' : (((o / s) - 1) * 100).toFixed(1) + '%'}</small></td></tr>`;
-    const yl = YIELD_ICONS.map(([k, ic]) => row(`${ic} ${esc(YNAME[k])}`, C.yields[k].official, C.yields[k].sgg_sum, `cmp-${k}`)).join('');
+    const yl = YIELDS.map((k) => row(ico(YIELD_ICON[k]) + esc(YNAME[k]), C.yields[k].official, C.yields[k].sgg_sum, `cmp-${k}`)).join('');
     const jb = Object.keys(E.ksic_ko).filter((L) => C.jobs[L].sgg_sum == null).map((L) => `${L} ${esc(E.ksic_ko[L])} ${C.jobs[L].official.toLocaleString('ko-KR')}명`).join(', ');
     return `<h4>공식 전국값 / 시군구 합 / 차이 <small>지역소득 ${esc(C.year)} · 시군구 합 ${esc(C.sgg_sum_label)}</small></h4>
       <table class="tbl cmp"><thead><tr><th></th><th class="num">공식 전국값</th><th class="num">시군구 합</th><th class="num">차이</th></tr></thead><tbody>
-      ${row('💰 GRDP', C.grdp.official, C.grdp.sgg_sum)}${yl}</tbody></table>
+      ${row(ico('coin') + 'GRDP', C.grdp.official, C.grdp.sgg_sum)}${yl}</tbody></table>
       <p class="note" data-for="cmp-production">시군구 합의 생산은 광업이 비공개인 공표 단위의 광업 몫이 빠진 부분 합계다. 시도 공식 GRDP 17행 합 ÷ 전국 행 = ${esc(C.sido_sum_check.ratio)}.${jb ? ` 종사자: 시군구 합에서 비공개였던 ${jb}(공식 전국사업체조사 2024).` : ''}</p>`;
   }
 
   showNation() {
     const a = this.app, n = a.nation.nation;
+    const P = popReg(), tab = TAB_IDS.includes(a.panelTab) ? a.panelTab : 'overview', pane = paneOf(tab);
     const states = a.states.slice().sort((x, y) => y.population - x.population);
     const rows = states.map((s) => `<tr data-state="${esc(s.code)}"><td><i style="background:${esc(STATE_COLORS[s.code])}"></i>${esc(s.name)}</td><td>${fmtMan(s.population)}</td><td class="${s.growth_5y >= 0 ? 'up' : 'down'}">${sgn(s.growth_5y)}</td><td>${pct(s.age.over65)}</td><td>${s.extinction_index.toFixed(2)}</td></tr>`).join('');
     const risk = a.cities.filter((c) => c.extinction_index != null && c.extinction_index < 0.2).length;
     const riskAll = a.cities.filter((c) => c.extinction_index != null && c.extinction_index < 0.5).length;
     this.open(`
-      <header style="--c:#d8b25a"><div class="badges"><span>전국 보고서</span></div><h2>대한민국</h2>
-        <p class="sub">시도 ${esc(n.states)} · 시군구 ${esc(n.sgg)} · 도시 ${esc(n.cities)} · 기준 ${esc(a.nation.vintage)}</p></header>
-      ${popBlock(n, a.nation.vintage)}
+      <header class="nation" style="--c:#8fd8cf"><div class="badges"><span>${ico('gate')}전국 보고서</span></div><h2>대한민국</h2>
+        <p class="sub">시도 ${esc(n.states)} · 시군구 ${esc(n.sgg)} · 도시 ${esc(n.cities)} · 기준 ${esc(a.nation.vintage)}</p>${bigPop(n)}</header>
+      ${tabBar([['overview', '개요'], ['econ', '경제'], ['infra', '교역'], ['land', '땅']], tab, '전국 정보 분류')}
+      ${pane('overview', `${popBlock(n, a.nation.vintage)}
       <p class="dim">도시 ${esc(n.cities)}곳 중 소멸위험(0.5 미만) ${riskAll}곳, 그중 고위험(0.2 미만) ${risk}곳.</p>
       <h4>시도 <small>누르면 이동</small></h4>
-      <table class="tbl"><thead><tr><th>시도</th><th>인구</th><th>5년</th><th>고령</th><th>소멸</th></tr></thead><tbody>${rows}</tbody></table>
-      ${econBlock(n, a, 'nation', this.pops = popReg())}
+      <table class="tbl"><thead><tr><th>시도</th><th>인구</th><th>5년</th><th>고령</th><th>소멸</th></tr></thead><tbody>${rows}</tbody></table>`)}
+      ${pane('econ', `${econBlock(n, a, 'nation', P)}
       ${this.compareTable(n)}
-      ${tradeBlock(a, n, 'nation')}
-      ${landStatsBlock(a, n.land_stats)}
       <h4>시도별 경제 순위 <small>공식 GRDP 순 · 누르면 이동</small></h4>
       <table class="tbl"><thead><tr><th>시도</th><th>공식 GRDP</th><th>시군구 합</th><th>1인당 (공식)</th><th>생산 (공식)</th><th>과학 (공식)</th></tr></thead><tbody>${
         a.states.filter((x) => x.official && x.official.gdp).sort((x, y) => y.official.gdp.grdp - x.official.gdp.grdp).map((x, k) => { const G = x.official.gdp; return `<tr data-state="${esc(x.code)}"><td><i style="background:${esc(STATE_COLORS[x.code])}"></i>${k + 1}. ${esc(x.short)}${G.combined ? '<sup title="광주 + 전남 합">합</sup>' : ''}</td><td>${fmtWon(G.grdp)}</td><td class="dim">${x.gdp == null ? '–' : fmtWon(x.gdp) + (x.gdp_year !== G.year ? ` (${esc(x.gdp_year)})` : '')}</td><td>${G.per_capita == null ? '–' : fmtWon(G.per_capita)}</td><td>${fmtWon(G.yields.production)}</td><td>${fmtWon(G.yields.science)}</td></tr>`; }).join('')
       }</tbody></table>
       <p class="note" data-for="y-production">공식값은 지역소득 ${esc(a.nation.nation.official.gdp.year)} (광업 포함, 부분 합계 없음). 시군구 합의 * 생산 부분 합계: 제조업 + 건설업 + 공개된 광업의 합이며, 광업이 비공개인 공표 단위의 광업 몫만 뺐다 (전국 ${esc(n.production_mining_excluded || 0)}곳 제외, 시도 ${a.states.filter((x) => partialNote(x, 'production')).length}곳·도시 ${a.cities.filter((x) => partialNote(x, 'production')).length}곳). 도시 순위는 시군구 합 값으로 매긴다.</p>
-      <p class="note">${esc(a.nation.econ.national_note)}</p><p class="note">${esc(a.nation.econ.combined_note || '')}</p>`, 'nation');
+      <p class="note">${esc(a.nation.econ.national_note)}</p><p class="note">${esc(a.nation.econ.combined_note || '')}</p>`)}
+      ${pane('infra', tradeBlock(a, n, 'nation'))}
+      ${pane('land', landStatsBlock(a, n.land_stats))}`, 'nation');
+    this.pops = P;
   }
 }

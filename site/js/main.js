@@ -1,9 +1,11 @@
-// koreaciv — 초기화, 자료 불러오기, 그리기 반복, 입력, 상태(URL 해시)
+// korea-stat — 초기화, 자료 불러오기, 그리기 반복, 입력, 상태(URL 해시)
 
 import { Grid, EDGE_CORNERS } from './hex.js';
 import { Camera } from './camera.js';
 import { TerrainRenderer } from './render/terrain.js';
-import { ensureValues, unitOf, valueWithUnit } from './render/lens.js';
+import { ensureValues, formatValue, unitOf, valueWithUnit } from './render/lens.js';
+import { lodContext, lodView, levelForRc, LEVEL_KO } from './lod.js';
+import { loadLocal, drawDongLabels } from './local.js';
 import { Banners } from './render/banners.js';
 import { StateLabels } from './render/labels.js';
 import { GeoLabels } from './render/geolabels.js';
@@ -19,10 +21,13 @@ import { LayerControl } from './ui/layerctl.js';
 import { Report } from './ui/report.js';
 import { Help } from './ui/help.js';
 import { Share } from './ui/share.js';
+import { Places } from './ui/places.js';
+import { loadIcons } from './ui/icons.js';
+import { loadTileArt } from './render/tileart.js';
 
 const FILES = ['world', 'cities', 'states', 'nation', 'lenses'];
 // 첫 화면에 없어도 지도는 뜨는 자료 (연감 출처·공유 그림 출처 줄). 실패하면 그 부분만 '불러오지 못함'으로 둔다 (감사 08)
-const OPTIONAL_FILES = ['sources'];
+const OPTIONAL_FILES = ['sources', 'ridges'];
 // 지도 층은 첫 화면을 그린 뒤 따로 불러온다 (첫 화면이 느려지지 않게)
 const LAYER_FILES = ['wonders', 'resources', 'infrastructure', 'frontier', 'trade'];
 // 층 기본값 (6단계 5묶음: 교역·접경은 꺼 둠). URL 해시에는 기본값과 다른 것만 적는다 (ly = 켠 묶음, hide = 끈 세부)
@@ -72,6 +77,7 @@ class App {
     this.grid = new Grid(w.grid.cols, w.grid.rows, w.grid.radius);
     this.cam = new Camera(this.grid.width, this.grid.height, w.grid.radius);
     this.terrain = new TerrainRenderer(w, this.grid);
+    if (this.ridges) this.terrain.setRidges(this.ridges);
     this.banners = new Banners(this.cities);
     this.labels = new StateLabels(this.states, this.cities);
     this.geoLabels = new GeoLabels(w);
@@ -89,7 +95,20 @@ class App {
     // 렌즈 막대에서 뺀 렌즈의 시군구 값 (패널·툴팁)
     this.retiredById = new Map(((this.lenses.retired_values || {}).items || []).map((x) => [x.id, x]));
     this.lens = null;
+    // 단계별 지역 표시 (docs/SPEC_LOD.md L1): 렌즈 값을 배율에 따라 시도·시군구·칸 단위로 보인다. lodMode 'auto' 는 배율을 따른다
+    this.lod = lodContext({
+      owner: w.owner, county: w.county, landFrac: w.land_frac, hexKm2: w.hex_km2, cellPop: this.lenses.cell_pop,
+      stateNames: w.states.map((s) => s.short || s.name), countyNames: w.counties.map((c) => c.name),
+    });
+    this.lodMode = 'auto';
+    this.lodLevel = null;
+    this.lodV = null;
+    this.viewLens = null;
     this.selCity = null;
+    // 읍면동 단계: 크게 확대하거나 읍면동을 찾을 때 처음 불러온다 (ensureLocal)
+    this.local = null;
+    this.selDong = -1;
+    this.hoverDong = -1;
     // 도시 패널에서 고른 탭 (다른 도시로 옮겨도 남음, 해시 tab=)
     this.panelTab = 'overview';
     this.hoverCell = -1;
@@ -129,6 +148,7 @@ class App {
     this.report = new Report(this);
     this.help = new Help(this);
     this.share = new Share(this);
+    this.places = new Places(this);
 
     this.resize();
     window.addEventListener('resize', () => this.resize());
@@ -146,15 +166,13 @@ class App {
     this.canvas.width = Math.round(r.width * this.dpr);
     this.canvas.height = Math.round(r.height * this.dpr);
     const first = this.cam.vw === 1;
-    // 상단 띠와 아래 렌즈 띠가 덮는 높이 (첫 화면에서 제주가 렌즈 띠에 걸리지 않게)
+    // 틀이 덮는 두께: 위는 상단 띠, 넓은 화면은 왼쪽 레일, 좁은 화면(700px 이하)은 아래 렌즈 띠. 전국 화면은 그 안에 맞춘다
     const tb = document.getElementById('topbar').getBoundingClientRect();
-    const lb = document.getElementById('lensbar').getBoundingClientRect();
-    document.documentElement.style.setProperty('--tb-bottom', `${Math.round(tb.bottom + 6)}px`);
-    // 좁은 화면에서는 층 조작 줄이 상단 막대 바로 아래에 있다 (그 아래부터 지도를 맞춘다)
+    const rail = document.querySelector('#lensbar .rail').getBoundingClientRect();
+    document.documentElement.style.setProperty('--tb-bottom', `${Math.round(tb.bottom)}px`);
     const narrow = r.width <= 700;
-    const lc = narrow ? document.getElementById('layerctl').querySelector('.row') : null;
-    const top = lc ? Math.max(tb.bottom, lc.getBoundingClientRect().bottom) : tb.bottom;
-    const insets = { top: top + 6, bottom: Math.max(0, r.height - lb.top) + 6, left: 0, right: 0 };
+    const insets = narrow ? { top: tb.bottom + 6, bottom: Math.max(0, r.height - rail.top) + 6, left: 0, right: 0 }
+      : { top: tb.bottom + 8, bottom: 8, left: rail.right, right: 0 };
     this.cam.resize(r.width, r.height, this.focus, insets);
     if (first) this.cam.fit();
     this.terrain.invalidate();
@@ -172,9 +190,14 @@ class App {
 
   render() {
     const { ctx, cam, dpr } = this;
+    this.updateLod();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = '#0c1826';
+    ctx.fillStyle = '#0a1420';
     ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = this.marginPattern(ctx);
+    ctx.fillRect(0, 0, cam.vw, cam.vh);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     const settled = performance.now() - this.lastZoom > 180 && !this.anim;
     const missing = this.terrain.draw(ctx, cam, dpr, settled);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -202,18 +225,42 @@ class App {
     const selId = this.selItem ? this.selItem.id : null;
     const prio = this.layerR ? this.layerR.priorityBoxes(cam, selId) : [];
     const budget = this.layerR ? this.layerR.budget : BUDGET_DEFAULT;
-    const flags = this.banners.layout(ctx, cam, this.selCity, prio, budget);
+    const flags = this.banners.layout(ctx, cam, this.selCity, prio, budget, this.emdOn());
     if (this.layerR) this.layerR.layout(cam, selId, flags);
     const flagBoxes = flags.map((f) => f.r);
     const iconBoxes = this.layerR ? this.layerR.placedBoxes() : [];
-    this.labels.layout(ctx, cam, this.selState, [...flagBoxes, ...(this.layerR ? this.layerR.placedBoxes(true) : [])], !!this.lens);
-    this.labels.draw(ctx, this.selState);
+    // 읍면동 단계에서는 시도 이름 대신 동 이름을 적는다
+    const emd = this.emdOn();
+    if (emd) this.labels.boxes = [];
+    else {
+      this.labels.layout(ctx, cam, this.selState, [...flagBoxes, ...(this.layerR ? this.layerR.placedBoxes(true) : [])], !!this.lens);
+      this.labels.draw(ctx, this.selState);
+    }
     this.geoLabels.draw(ctx, cam, !!this.lens, [...flagBoxes, ...iconBoxes]);
+    if (emd) {
+      const V = this.lodV;
+      drawDongLabels(ctx, cam, this.local, [...flagBoxes, ...iconBoxes], V && V.shown === 'emd' ? (d) => (V.emd[d] == null ? '' : formatValue(V.emd[d], this.lens)) : null, this.selDong);
+    }
     if (this.layerR) this.layerR.drawIcons(ctx);
     this.banners.draw(ctx, this.selCity, exporting ? null : this.hoverCity);
   }
 
-  // 지도판 가장자리: 안쪽으로 옅어지는 그늘과 가는 금색 테
+  // 지도판 가장자리: 안쪽으로 옅어지는 그늘과 가는 자개 빛 테
+  // 지도판 바깥 여백의 거북등 무늬 (화면 틀의 귀갑문과 같은 그림)
+  marginPattern(ctx) {
+    if (this._turtle) return this._turtle;
+    const w = 56, h = 97, z = 2, cv = document.createElement('canvas');
+    cv.width = w * z; cv.height = h * z;
+    const c = cv.getContext('2d');
+    c.scale(z, z);
+    c.strokeStyle = 'rgba(191,229,220,0.09)';
+    c.stroke(new Path2D('M28 0v16.2M28 16.2 0 32.3v32.4l28 16.1 28-16.1V32.3zM28 80.8V97'));
+    c.stroke(new Path2D('M28 27 9.3 37.8v21.4L28 70l18.7-10.8V37.8z'));
+    this._turtle = ctx.createPattern(cv, 'repeat');
+    this._turtle.setTransform(new DOMMatrix().scale(1 / z));
+    return this._turtle;
+  }
+
   drawFrame(ctx, cam) {
     const { grid } = this;
     const [x0, y0] = cam.toScreen(0, 0), [x1, y1] = cam.toScreen(grid.width, grid.height);
@@ -231,7 +278,7 @@ class App {
       ctx.fillStyle = lg;
       ctx.fillRect(rx, ry, rw, rh);
     }
-    ctx.strokeStyle = 'rgba(216,178,90,0.55)';
+    ctx.strokeStyle = 'rgba(200,226,220,0.45)';
     ctx.lineWidth = 1.5;
     ctx.strokeRect(x0 + 0.5, y0 + 0.5, x1 - x0 - 1, y1 - y0 - 1);
   }
@@ -241,17 +288,25 @@ class App {
     const { grid } = this;
     const s = cam.scale;
     const tx = (x) => (x - cam.x) * s + cam.vw / 2, ty = (y) => (y - cam.y) * s + cam.vh / 2;
-    if (this.outline) {
+    const outline = this.selDong >= 0 && this.local ? this.local.outline(this.selDong, this.dongSplit()) : this.outline;
+    if (this.emdOn() && this.hoverDong >= 0 && !exporting) {
+      ctx.beginPath();
+      for (const [x0, y0, x1, y1] of this.local.outline(this.hoverDong, this.dongSplit())) { ctx.moveTo(tx(x0), ty(y0)); ctx.lineTo(tx(x1), ty(y1)); }
+      ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    if (outline) {
       ctx.lineCap = 'round';
       ctx.beginPath();
-      for (const [x0, y0, x1, y1] of this.outline) {
+      for (const [x0, y0, x1, y1] of outline) {
         ctx.moveTo(tx(x0), ty(y0));
         ctx.lineTo(tx(x1), ty(y1));
       }
-      ctx.strokeStyle = 'rgba(20,14,0,0.75)';
+      ctx.strokeStyle = 'rgba(6,8,12,0.85)';
       ctx.lineWidth = 5;
       ctx.stroke();
-      ctx.strokeStyle = '#ffd34d';
+      ctx.strokeStyle = '#f4fffb';
       ctx.lineWidth = 2.5;
       ctx.stroke();
     }
@@ -259,14 +314,14 @@ class App {
     if (this.selItem && this.selItem.cell != null && this.selItem.cell >= 0) {
       ctx.beginPath();
       grid.pathHex(ctx, this.selItem.cell, s, cam.x - cam.vw / 2 / s, cam.y - cam.vh / 2 / s);
-      ctx.strokeStyle = 'rgba(20,14,0,0.8)';
+      ctx.strokeStyle = 'rgba(6,8,12,0.85)';
       ctx.lineWidth = 4.5;
       ctx.stroke();
-      ctx.strokeStyle = '#ffd34d';
+      ctx.strokeStyle = '#f4fffb';
       ctx.lineWidth = 2.2;
       ctx.stroke();
     }
-    if (this.hoverCell >= 0 && !exporting) {
+    if (this.hoverCell >= 0 && !exporting && !(this.emdOn() && this.hoverDong >= 0)) {
       ctx.beginPath();
       grid.pathHex(ctx, this.hoverCell, s, cam.x - cam.vw / 2 / s, cam.y - cam.vh / 2 / s);
       ctx.strokeStyle = 'rgba(255,255,255,0.9)';
@@ -296,6 +351,21 @@ class App {
     return id >= 0 ? this.cityById.get(id) : null;
   }
 
+  // 오른쪽 정보 패널과 왼쪽 레일에 가리지 않는 지도 영역의 가운데로 옮기려면 카메라를 얼마나 밀어야 하는지 (세계 단위)
+  viewShift(scale) {
+    if (this.cam.vw <= 700 || this.panel.el.hidden) return 0;
+    return (this.panel.el.offsetWidth - this.cam.insets.left) / 2 / scale;
+  }
+
+  // 전국 보기: 고른 것은 그대로 두고 배율과 자리만 처음으로
+  flyHome() {
+    const c = this.cam, now = [c.x, c.y, c.scale];
+    c.fit();
+    const [x, y, s] = [c.x, c.y, c.scale];
+    [c.x, c.y, c.scale] = now;
+    this.flyTo(x, y, s, 450);
+  }
+
   // ---------- 선택 ----------
   selectCity(id, fly = false) {
     const c = this.cityById.get(id);
@@ -304,14 +374,15 @@ class App {
     this.selRoute = null;
     this.selCity = id;
     this.selState = null;
+    this.selDong = -1;
     this.outline = this.footprintOutline(c.footprint);
     this.panel.showCity(c);
     this.announce(`${c.name} 도시 패널. 인구 ${c.population.toLocaleString('ko-KR')}명.${this.lensSummary(c.sgg)}`);
     if (fly) {
       const xs = c.footprint.map((i) => this.grid.cx[i]), ys = c.footprint.map((i) => this.grid.cy[i]);
       const ext = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) + this.grid.W * 4;
-      const sc = Math.min(this.cam.maxScale * 0.8, Math.min(this.cam.vw, this.cam.vh) / ext);
-      this.flyTo(c.x, c.y, Math.max(sc, this.cam.scale * 0.999));
+      const sc = Math.min(this.cam.maxScale, Math.max(Math.min(this.cam.cityScale * 0.8, Math.min(this.cam.vw, this.cam.vh) / ext), this.cam.scale * 0.999));
+      this.flyTo(c.x + this.viewShift(sc), c.y, sc);
     }
     this.requestDraw();
   }
@@ -323,6 +394,7 @@ class App {
     this.selRoute = null;
     this.selCity = null;
     this.selState = code;
+    this.selDong = -1;
     const idx = this.world.states.findIndex((x) => x.code === code);
     const cells = [];
     for (let i = 0; i < this.grid.n; i++) if (this.world.owner[i] === idx) cells.push(i);
@@ -332,8 +404,54 @@ class App {
     if (fly) {
       const xs = cells.map((i) => this.grid.cx[i]), ys = cells.map((i) => this.grid.cy[i]);
       const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-      const sc = Math.min(this.cam.maxScale * 0.6, Math.min(this.cam.vw / (x1 - x0 + 200), this.cam.vh / (y1 - y0 + 200)));
-      this.flyTo((x0 + x1) / 2, (y0 + y1) / 2, sc);
+      const sc = Math.min(this.cam.cityScale * 0.6, Math.min(this.cam.vw / (x1 - x0 + 200), this.cam.vh / (y1 - y0 + 200)));
+      this.flyTo((x0 + x1) / 2 + this.viewShift(sc), (y0 + y1) / 2, sc);
+    }
+    this.requestDraw();
+  }
+
+  // ---------- 읍면동 ----------
+  // 읍면동 자료(data/local/)를 한 번만 불러온다. 실패하면 알리고 다음에 다시 시도한다
+  ensureLocal() {
+    if (this.local) return Promise.resolve(this.local);
+    if (!this.localP) {
+      this.localP = loadLocal(this.world, this.grid).then((L) => {
+        this.local = L;
+        this.lod.local = L;
+        this.lod.localFailed = false;
+        this.applyLod();
+        this.requestDraw();
+        return L;
+      }).catch((e) => {
+        console.warn('읍면동 자료:', e);
+        this.localP = null;
+        if (!this.lod.localFailed) this.toast('읍면동 자료를 불러오지 못했습니다. 시군구까지만 보여 줍니다.');
+        this.lod.localFailed = true;
+        this.applyLod();
+        return null;
+      });
+    }
+    return this.localP;
+  }
+
+  emdOn() { return this.lodLevel === 'emd' && !!this.local; }
+  dongSplit() { return this.local.splitFor(this.cam.hexR * this.cam.scale); }
+
+  selectDong(k, fly = false) {
+    const D = this.local;
+    if (!D || !(k >= 0 && k < D.n)) return;
+    this.selItem = null;
+    this.selRoute = null;
+    this.selCity = null;
+    this.selState = null;
+    this.outline = null;
+    this.selDong = k;
+    this.panel.showDong(k);
+    this.announce(`${D.place(k)} ${D.name[k]} 읍면동 패널. 인구 ${D.pop[k].toLocaleString('ko-KR')}명.`);
+    if (fly) {
+      const b = D.bounds(k), c = this.cam, room = c.vw <= 700 || this.panel.el.hidden ? c.vw : c.vw - this.panel.el.offsetWidth - c.insets.left;
+      const sc = Math.min(c.maxScale * 0.7, Math.max(28 / c.hexR, Math.min(room / (b.x1 - b.x0), c.vh / (b.y1 - b.y0)) * 0.42));
+      this.flyTo((b.x0 + b.x1) / 2 + this.viewShift(sc), (b.y0 + b.y1) / 2, sc);
     }
     this.requestDraw();
   }
@@ -345,6 +463,7 @@ class App {
     this.selRoute = null;
     this.selCity = null;
     this.selState = null;
+    this.selDong = -1;
     this.outline = null;
     if (it.kind === 'national_park') {
       const p = this.layers.wonders.parks.find((x) => x.id === it.ref);
@@ -353,8 +472,8 @@ class App {
     this.panel.showItem(it);
     this.announce(`${it.name} 항목 패널.`);
     if (fly && it.cell != null && it.cell >= 0) {
-      const sc = Math.max(this.cam.scale, Math.min(this.cam.maxScale * 0.55, this.cam.minScale * 5));
-      this.flyTo(this.grid.cx[it.cell], this.grid.cy[it.cell], sc);
+      const sc = Math.max(this.cam.scale, Math.min(this.cam.cityScale * 0.55, this.cam.minScale * 5));
+      this.flyTo(this.grid.cx[it.cell] + this.viewShift(sc), this.grid.cy[it.cell], sc);
     }
     this.requestDraw();
   }
@@ -366,6 +485,7 @@ class App {
     this.selItem = null;
     this.selCity = null;
     this.selState = null;
+    this.selDong = -1;
     if (!this.layerVisible('trade', 'routes')) { this.layerOn.trade = true; this.subOff.delete('routes'); this.layerctl.render(); }
     const cells = [];
     for (const code of [rt.a, rt.b]) {
@@ -376,8 +496,8 @@ class App {
     this.panel.showRoute(rt);
     if (fly) {
       const x0 = Math.min(rt.ax, rt.bx), x1 = Math.max(rt.ax, rt.bx), y0 = Math.min(rt.ay, rt.by), y1 = Math.max(rt.ay, rt.by);
-      const sc = Math.min(this.cam.maxScale * 0.5, Math.min(this.cam.vw / (x1 - x0 + 500), this.cam.vh / (y1 - y0 + 500)));
-      this.flyTo((x0 + x1) / 2, (y0 + y1) / 2, sc);
+      const sc = Math.min(this.cam.cityScale * 0.5, Math.min(this.cam.vw / (x1 - x0 + 500), this.cam.vh / (y1 - y0 + 500)));
+      this.flyTo((x0 + x1) / 2 + this.viewShift(sc), (y0 + y1) / 2, sc);
     }
     this.requestDraw();
   }
@@ -390,14 +510,13 @@ class App {
     for (const k of Object.keys(this.layerOn)) this.layerOn[k] = p.ly ? p.ly.includes(k) : LAYER_DEFAULT[k];
     this.subOff = new Set(p.hide || []);
     this.layerctl.render();
-    const sc = Math.min(this.cam.maxScale, Math.max(this.cam.minScale, this.cam.minScale * p.z));
-    const shift = this.cam.vw > 700 && (p.city != null || p.route) ? 180 / sc : 0;
+    const sc = Math.min(this.cam.cityScale, Math.max(this.cam.minScale, this.cam.minScale * p.z));
     if (p.city != null) this.selectCity(p.city);
     else if (p.route) {
       const rt = this.layerR && this.layerR.routeById.get(p.route);
       if (rt) this.selectRoute(rt); else this.pendingRoute = p.route;
     }
-    this.flyTo(p.x + shift, p.y, sc);
+    this.flyTo(p.x + this.viewShift(sc), p.y, sc);
     this.panel.focus();
   }
 
@@ -405,6 +524,7 @@ class App {
     this.selRoute = null;
     this.selCity = null;
     this.selState = null;
+    this.selDong = -1;
     this.outline = null;
     this.panel.showNation();
     this.requestDraw();
@@ -415,6 +535,7 @@ class App {
     this.selRoute = null;
     this.selCity = null;
     this.selState = null;
+    this.selDong = -1;
     this.outline = null;
     this.panel.hide();
     this.requestDraw();
@@ -487,10 +608,78 @@ class App {
     }
     this.lens = id ? this.lensById.get(id) || null : null;
     if (this.lens) ensureValues(this.lens, this.world);
-    this.terrain.setLens(this.lens);
-    this.lensbar.update();
+    this.lodLevel = this.wantLod();
+    this.applyLod();
+    if (this.places) this.places.update();
     this.announce(this.lens ? `렌즈 ${this.lens.name} (${this.lens.unit || '범주'}). ${this.lens.description}` : '지형 보기.');
     this.requestDraw();
+  }
+
+  // 표시 단위: 고른 단위 또는 배율(지금 칸의 화면 반지름, CSS px)로 정한 단위
+  wantLod() {
+    if (this.lodMode !== 'auto') return this.lodMode;
+    return levelForRc(this.cam.hexR * this.cam.scale, this.lodLevel);
+  }
+
+  updateLod() {
+    const lv = this.wantLod();
+    if (lv === this.lodLevel) {
+      // 공유 링크처럼 처음부터 이 단계로 열렸을 때 (한 번 실패했으면 단계를 다시 들어올 때 시도)
+      if (lv === 'emd' && !this.local && !this.lod.localFailed) this.ensureLocal();
+      // 읍면동 단계 안에서 작은 칸 ↔ 가는 칸이 바뀔 때
+      if (this.emdOn() && this.terrain.loc && this.terrain.loc.split !== this.dongSplit()) this.applyLocal();
+      return;
+    }
+    this.lodLevel = lv;
+    this.hoverDong = -1;
+    if (lv === 'emd') this.ensureLocal();
+    // 칠하는 렌즈가 그대로면(시군구 렌즈를 칸 배율로 볼 때 등) applyLod 가 지형 조각을 다시 그리지 않는다
+    if (this.lens) this.applyLod(); else this.applyLocal();
+  }
+
+  // 지형 조각에 읍면동 단계를 넘긴다: 렌즈가 있으면 동마다의 값, 없으면 경계만
+  applyLocal() {
+    if (!this.emdOn()) return this.terrain.setLocal(null);
+    const V = this.lens ? this.lodV : null;
+    // 칸 값 렌즈(토지피복 등)는 읍면동 값이 없으므로 칸 그대로 칠하고 경계만 얹는다
+    this.terrain.setLocal({ local: this.local, split: this.dongSplit(), values: V && V.emd ? V.emd : null });
+  }
+
+  setLodMode(mode) {
+    this.lodMode = mode;
+    this.lodLevel = this.wantLod();
+    if (this.lodLevel === 'emd') this.ensureLocal();
+    this.applyLod();
+    if (this.lens && this.lodV) this.announce(`보기 단위 ${mode === 'auto' ? '배율에 따라' : LEVEL_KO[mode]}: ${this.lodV.note || LEVEL_KO[this.lodV.shown]}`);
+    this.requestDraw();
+  }
+
+  // 지금 렌즈를 표시 단위로 칠한다. 합쳐 보일 때는 값(과 건수 합이면 구간)만 바꾼 렌즈를 만든다
+  applyLod() {
+    const L = this.lens;
+    const prev = this.viewLens;
+    if (!L) {
+      this.lodV = null;
+      this.viewLens = null;
+    } else {
+      const v = lodView(L, L.values, !!L.by_county, this.lod, this.lodLevel);
+      if (!v.lens) {
+        // 읍면동 값의 색 범위가 따로 있으면(인구밀도) 그 범위로
+        if (v.domain) v.lens = Object.assign(Object.create(L), { domain: v.domain });
+        else if (!v.aggregated) v.lens = L;
+        else {
+          const d = Object.create(L);
+          d.values = v.values;
+          if (v.bins) Object.assign(d, { breaks: v.bins.breaks, bin_labels: v.bins.labels, domain: v.bins.domain });
+          v.lens = d;
+        }
+      }
+      this.lodV = v;
+      this.viewLens = v.lens;
+    }
+    if (this.viewLens !== prev || !this.viewLens) this.terrain.setLens(this.viewLens);
+    this.applyLocal();
+    this.lensbar.update();
   }
 
   flyTo(x, y, scale, ms = 650) {
@@ -587,6 +776,7 @@ class App {
     cv.addEventListener('pointercancel', end);
     cv.addEventListener('pointerleave', () => {
       this.hoverCell = -1;
+      this.hoverDong = -1;
       this.hoverCity = null;
       this.tooltip.hide();
       this.requestDraw();
@@ -635,7 +825,7 @@ class App {
     });
   }
 
-  // Esc: 도움말 → 공유 메뉴 → 찾기 → 연감 → 보고서 → 패널 순으로 하나씩 닫는다
+  // Esc: 도움말 → 공유 메뉴 → 찾기 → 연감 → 보고서 → 패널 → 렌즈 서랍 순으로 하나씩 닫는다
   escape() {
     if (this.panel.closeNote && this.panel.closeNote()) return;
     if (this.share.closePreview && this.share.closePreview()) return;
@@ -645,7 +835,8 @@ class App {
     else if (!this.search.el.hidden) this.search.close();
     else if (this.almanac.isOpen()) this.almanac.close();
     else if (this.report.isOpen()) this.report.close();
-    else this.clearSelection();
+    else if (!this.panel.el.hidden) this.clearSelection();
+    else this.lensbar.closeDrawer();
   }
 
   hover(sx, sy, e) {
@@ -655,7 +846,9 @@ class App {
     const ic = b || !this.layerR ? null : this.layerR.hit(sx, sy, !!(e && e.pointerType === 'touch'));
     const rt = b || ic || !this.layerR ? null : this.layerR.hitRoute(sx, sy);
     const lab = b || ic || rt ? null : this.labels.hit(sx, sy);
-    const changed = cell !== this.hoverCell || (b && b.id) !== this.hoverCity;
+    const dong = this.emdOn() && !b && !ic && !rt ? this.local.dongAt(wx, wy, this.dongSplit()) : -1;
+    const changed = cell !== this.hoverCell || (b && b.id) !== this.hoverCity || dong !== this.hoverDong;
+    this.hoverDong = dong;
     this.hoverCell = cell;
     this.hoverCity = b ? b.id : null;
     this.canvas.style.cursor = b || ic || rt || lab || (cell >= 0 && this.world.owner[cell] >= 0) ? 'pointer' : 'grab';
@@ -663,6 +856,7 @@ class App {
     else if (ic) this.tooltip.showItem(ic.it, ic.others, e.clientX, e.clientY, ic.ox != null);
     else if (rt) this.tooltip.showRoute(rt, e.clientX, e.clientY);
     else if (lab) this.tooltip.showState(lab, e.clientX, e.clientY);
+    else if (dong >= 0) this.tooltip.showDong(dong, cell, e.clientX, e.clientY);
     else this.tooltip.showCell(cell, e.clientX, e.clientY);
     if (changed) this.requestDraw();
   }
@@ -678,6 +872,11 @@ class App {
     if (lab) return this.selectState(lab.code);
     // 빈 땅(깃발·아이콘·선·이름표가 아닌 곳)을 누르면 그 칸의 시도 패널 (6단계 명세 A2). 도시는 깃발·검색·시도 패널 목록으로
     const [wx, wy] = this.cam.toWorld(sx, sy);
+    // 읍면동 단계에서는 그 동의 패널
+    if (this.emdOn()) {
+      const d = this.local.dongAt(wx, wy, this.dongSplit());
+      if (d >= 0) return this.selectDong(d);
+    }
     const cell = this.grid.pointToCell(wx, wy);
     if (cell >= 0 && this.world.owner[cell] >= 0) this.selectState(this.world.states[this.world.owner[cell]].code);
     else this.clearSelection();
@@ -696,16 +895,16 @@ class App {
       p.set('city', String(this.selCity));
       if (this.panelTab && this.panelTab !== 'overview') p.set('tab', this.panelTab);
     }
+    else if (this.selDong >= 0) p.set('dong', this.local.code[this.selDong]);
     else if (this.selState) p.set('state', this.selState);
     else if (this.panel.mode === 'nation') p.set('report', '1');
+    // 시도·전국 패널도 같은 네 탭을 쓴다
+    if ((this.selState || this.panel.mode === 'nation') && this.panelTab && this.panelTab !== 'overview') p.set('tab', this.panelTab);
     if (Object.entries(this.layerOn).some(([k, v]) => v !== LAYER_DEFAULT[k])) p.set('ly', Object.keys(this.layerOn).filter((k) => this.layerOn[k]).join(','));
     if (this.subOff.size) p.set('hide', [...this.subOff].sort().join(','));
     const h = '#' + p.toString();
     if (h !== this.lastHash) {
       this.lastHash = h;
-      // 신여지도 고리는 늘 지금 해시를 단다 (topbar.js)
-      const alt = document.querySelector('#topbar .altfe');
-      if (alt) alt.setAttribute('href', 'yeojido/index.html' + h);
       clearTimeout(this.hashTimer);
       this.hashTimer = setTimeout(() => history.replaceState(null, '', h), 150);
     }
@@ -730,7 +929,7 @@ class App {
   }
 
   // 해시 전체를 한 상태로 읽어 한 번에 적용한다 (감사 11): 빈 값·없는 id 는 무시하고, 값이 유효한 대상 중 우선순위가 높은 것
-  // (item > route > city > state > report=1)을 고른다. 대상 키가 하나도 유효하지 않으면 이전 선택을 비운다.
+  // (item > route > city > dong > state > report=1)을 고른다. 대상 키가 하나도 유효하지 않으면 이전 선택을 비운다.
   readHash() {
     const p = new URLSearchParams(location.hash.slice(1));
     clearTimeout(this.hashTimer);
@@ -753,16 +952,20 @@ class App {
     this.pendingRoute = route && !this.layers ? route : null;
     const it = item && this.layerR ? this.layerR.byId.get(item) : null;
     const rt = route && this.layerR ? this.layerR.routeById.get(route) : null;
+    // 읍면동은 자료를 불러온 뒤에 고른다. 그 사이 다른 것을 고르면 그만둔다
+    const dong = str('dong');
+    const dongWait = dong && /^\d{10}$/.test(dong) && !it && !rt && cityId == null ? dong : null;
+    const tb = str('tab');
+    this.panelTab = TAB_IDS.includes(tb) ? tb : 'overview';
     if (it) this.selectItem(it);
     else if (rt) this.selectRoute(rt);
-    else if (cityId != null) {
-      const tb = str('tab');
-      this.panelTab = TAB_IDS.includes(tb) ? tb : 'overview';
-      this.selectCity(cityId);
-    }
-    else if (stateOk) this.selectState(stateOk);
+    else if (cityId != null) this.selectCity(cityId);
+    else if (dongWait) {
+      if (this.panel.mode) this.clearSelection();
+      this.ensureLocal().then((L) => { if (L && L.byCode.has(dongWait) && !this.panel.mode) this.selectDong(L.byCode.get(dongWait)); });
+    } else if (stateOk) this.selectState(stateOk);
     else if (p.get('report') === '1') this.showNation();
-    else if (this.selItem || this.selRoute || this.selCity != null || this.selState || (this.panel && this.panel.mode)) this.clearSelection();
+    else if (this.selItem || this.selRoute || this.selCity != null || this.selDong >= 0 || this.selState || (this.panel && this.panel.mode)) this.clearSelection();
     this.hashReady = true;
     this.lastHash = null;
     this.requestDraw();
@@ -806,7 +1009,7 @@ App.prototype.showLoadStatus = function () {
   const fail = { ...(this.loadFailed || {}), ...(this.layerFailed || {}) };
   const names = Object.keys(fail);
   if (!names.length) { el.hidden = true; return; }
-  const what = { sources: '출처 목록(연감 › 출처·그림 출처 줄)', wonders: '불가사의 층', resources: '자원 층', infrastructure: '기반시설 층(공항·항만·역·도로)', frontier: '접경 층', trade: '교역 층(교역로·수출입 품목)' };
+  const what = { sources: '출처 목록(연감 › 출처·그림 출처 줄)', ridges: '산줄기(지형 위의 계산한 분수계)', wonders: '불가사의 층', resources: '자원 층', infrastructure: '기반시설 층(공항·항만·역·도로)', frontier: '접경 층', trade: '교역 층(교역로·수출입 품목)' };
   el.innerHTML = `<span>일부 자료를 불러오지 못했습니다: ${names.map((f) => `${what[f] || f} <small>${String(fail[f]).replace(/[&<>"]/g, '')}</small>`).join(', ')}. 나머지는 그대로 볼 수 있습니다.</span> <button type="button" data-retry>다시 시도</button>`;
   el.hidden = false;
   el.querySelector('[data-retry]').onclick = () => this.retryLoad();
@@ -817,6 +1020,7 @@ App.prototype.retryLoad = async function () {
   if (of.length) {
     const { data, failed } = await fetchAll(of);
     for (const [f, v] of Object.entries(data)) this[f] = v;
+    if (data.ridges) { this.terrain.setRidges(data.ridges); this.requestDraw(); }
     this.loadFailed = failed;
     if (this.share) this.share._by = null;
     this.lensbar.update();
@@ -826,8 +1030,9 @@ App.prototype.retryLoad = async function () {
   else this.showLoadStatus();
 };
 
-load()
-  .then((d) => {
+// 자개 아이콘 그림은 자료와 함께 받는다 (실패해도 지도는 뜬다)
+Promise.all([load(), loadIcons(), loadTileArt()])
+  .then(([d]) => {
     window.app = new App(d);
     document.body.classList.add('ready');
     window.app.showLoadStatus();

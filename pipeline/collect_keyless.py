@@ -1,7 +1,7 @@
 """1단계 수집기: API 키 없이 받을 수 있는 공공데이터 원자료를 data/raw/ 에 저장한다.
 
 표준 라이브러리만 사용. 실행:  python pipeline/collect_keyless.py [그룹 ...]
-그룹: boundary terrain naturalearth heritage datagokr jumin   (생략하면 전부)
+그룹: boundary terrain naturalearth heritage datagokr local jumin   (생략하면 전부)
 
 받은 파일마다 data/raw/manifest.json 에 출처·URL·수집시각·sha256·크기를 기록한다
 (원본 usaciv 의 sources.json `files[]` 와 같은 구조).
@@ -58,6 +58,15 @@ DATAGOKR = [
     # ("3033301", "population", "행정안전부_지역별 주민등록 성별 인구현황"),
     # ("3033255", "population", "행정안전부_지역별 주민등록 인구 평균연령"),
     # ("3033295", "population", "행정안전부_지역별 주민등록 세대수 현황"),
+
+# 읍면동 단계(build_local.py)의 자료. 전국을 한 파일로 덮고 행정동 코드나 좌표가 있는 것만 고른다.
+DATAGOKR_LOCAL = [
+    ("15097974", "local", "행정안전부_지역별(행정동) 세대원수별 주민등록 세대수"),
+    ("15083033", "local", "소상공인시장진흥공단_상가(상권)정보"),
+    ("15051059", "local", "건강보험심사평가원_전국 병의원 및 약국 현황"),
+    ("15067528", "local", "국토교통부_전국 버스정류장 위치정보"),
+    ("15159184", "local", "한국교육시설안전원_초중등학교 위치"),
+]
 
 NATURAL_EARTH = [
     "10m/physical/ne_10m_rivers_lake_centerlines.zip",
@@ -176,9 +185,9 @@ def collect_heritage(m):
                f"국가유산 목록: {label}", "국가유산청", {"count": total})
 
 
-def collect_datagokr(m):
+def collect_datagokr(m, items=DATAGOKR):
     base = "https://www.data.go.kr"
-    for pk, folder, title in DATAGOKR:
+    for pk, folder, title in items:
         try:
             page = fetch(f"{base}/data/{pk}/fileData.do")[0].decode("utf-8", "replace")
             d = re.search(r"fn_fileDataDown\('\d+',\s*'([^']+)'", page)
@@ -242,7 +251,8 @@ def collect_jumin(m, year=None, month=None):
 
 
 GROUPS = {"boundary": collect_boundary, "terrain": collect_terrain, "naturalearth": collect_naturalearth,
-          "heritage": collect_heritage, "datagokr": collect_datagokr, "jumin": collect_jumin}
+          "heritage": collect_heritage, "datagokr": collect_datagokr,
+          "local": lambda m: collect_datagokr(m, DATAGOKR_LOCAL), "jumin": collect_jumin}
 
 if __name__ == "__main__":
     manifest = load_manifest()

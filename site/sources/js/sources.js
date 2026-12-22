@@ -1,5 +1,5 @@
 // 출처와 이용조건 — ../data/sources.json 을 읽어 그린다. 글은 모두 텍스트 노드로 넣는다 (자료 글을 HTML 로 풀지 않는다).
-// 두 판(koreaciv, 신여지도)이 함께 쓰는 쪽이라 어느 판의 모듈도 가져오지 않는다.
+// 지도와 떨어진 쪽이라 지도의 모듈을 가져오지 않는다.
 // 기록의 필드는 모두 f(기록, '이름') 으로 읽는다. 읽는 필드는 아래 FIELDS 에 적고, pipeline/validate.py 가 자료와 대조한다.
 
 export const FIELDS = /*FIELDS*/{
@@ -218,7 +218,7 @@ function whereUsed(g) {
   return [
     f(s, 'used_in') ? h('p', f(s, 'used_in')) : null,
     lenses.length ? h('p', h('b', '렌즈: '), lenses.join(', ')) : null,
-    base ? h('p', h('b', '지도 바탕: '), '두 판의 지도 바탕에 늘 그려집니다 (렌즈를 끄더라도).') : null,
+    base ? h('p', h('b', '지도 바탕: '), '지도 바탕에 늘 그려집니다 (렌즈를 끄더라도).') : null,
     f(s, 'use_scope') ? h('p.scope', h('b', '쓴 범위: '), f(s, 'use_scope')) : null,
     g.map((x) => shippedBlock(x)).find(Boolean) || null,
   ];
@@ -434,7 +434,7 @@ function renderCredits(J) {
     f(c, 'license_note') ? h('p.note', f(c, 'license_note')) : null));
   return [
     h('h3', '글꼴'),
-    h('p', '신여지도와 이 쪽이 쓰는 글꼴은 모두 사이트 안에 실려 있고(자체 호스팅), SIL Open Font License 1.1 입니다. 이용허락 전문은 이름을 누르면 열립니다. 기존판은 글꼴 파일을 싣지 않고 기기의 글꼴을 씁니다.'),
+    h('p', '지도 화면 틀과 이 쪽, 교육의 활용 쪽이 쓰는 글꼴은 모두 사이트 안에 실려 있고(자체 호스팅), SIL Open Font License 1.1 입니다. 이용허락 전문은 이름을 누르면 열립니다. 지도 캔버스 안의 이름표는 기기의 글꼴로 그립니다.'),
     fonts.length ? h('div.fcards', fontCards) : h('p.dim', '글꼴 기록이 없습니다.'),
     h('h3', '그 밖의 표기'),
     otherCards.length ? h('div.ocards', otherCards) : h('p.dim', '기록이 없습니다.'),
@@ -451,15 +451,14 @@ function renderNotes(J) {
   ];
 }
 
-// ---- 돌아가는 링크: 판에서 왔으면 보던 화면(주소의 # 까지)으로 ----
+// ---- 돌아가는 링크: 지도에서 왔으면 보던 화면(주소의 # 까지)으로 ----
 function backLinks() {
   try {
     const ref = document.referrer ? new URL(document.referrer) : null;
     if (!ref || ref.origin !== location.origin) return;
     const root = new URL('../', location.href).pathname;
-    const yeo = new URL('../yeojido/', location.href).pathname;
     const p = ref.pathname;
-    const a = p.startsWith(yeo) ? document.getElementById('back-yeojido') : (p === root || p === root + 'index.html') ? document.getElementById('back-koreaciv') : null;
+    const a = (p === root || p === root + 'index.html') ? document.getElementById('back-korea-stat') : null;
     if (!a) return;
     a.classList.add('from');
     a.setAttribute('aria-describedby', 'from-note');

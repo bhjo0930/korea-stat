@@ -1,13 +1,13 @@
-/* 교육의 활용 — 두 판이 함께 쓰는 쪽. 출처 쪽(site/sources/)과 같은 종이 바탕·글꼴·머리·차례를 쓴다.
-   글꼴은 신여지도에 이미 실린 OFL 글꼴(../../yeojido/fonts/)을 쓰고, 없으면 기기의 글꼴로 넘어간다. 새로 받는 글꼴은 없다. */
+/* 교육의 활용 — korea-stat 지도를 수업에 쓰는 쪽. 출처 쪽(site/sources/)과 같은 종이 바탕·글꼴·머리·차례를 쓴다.
+   글꼴은 사이트에 이미 실린 OFL 글꼴(../../fonts/)을 쓰고, 없으면 기기의 글꼴로 넘어간다. 새로 받는 글꼴은 없다. */
 @font-face {
   font-family: "Hahmlet";
-  src: url("../../yeojido/fonts/Hahmlet-VF.subset.woff2") format("woff2");
+  src: url("../../fonts/Hahmlet-VF.subset.woff2") format("woff2");
   font-weight: 100 900; font-style: normal; font-display: swap;
 }
 @font-face {
   font-family: "Yeojido Sans";
-  src: url("../../yeojido/fonts/YeojidoSans-VF.subset.woff2") format("woff2");
+  src: url("../../fonts/YeojidoSans-VF.subset.woff2") format("woff2");
   font-weight: 45 930; font-style: normal; font-display: swap;
 }
 
@@ -42,15 +42,17 @@ small { font-size: 0.84em; color: var(--ink-3); }
 [hidden] { display: none !important; }
 
 /* 머리 (출처 쪽과 같음) */
-.masthead { border-bottom: 3px double var(--ink); background: var(--paper-hi); }
-.masthead .wrap { padding-top: 28px; padding-bottom: 20px; display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 6px 24px; }
-.eyebrow { grid-column: 1 / -1; margin: 0; font-size: 0.86rem; color: var(--ink-3); letter-spacing: 0.02em; }
+.masthead { position: relative; background: #0d0e13; color: #e9ece8; }
+.masthead::before { content: ""; position: absolute; inset: 0; opacity: 0.16; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97'%3E%3Cg fill='none' stroke='%23bfe5dc'%3E%3Cpath d='M28 0v16.2M28 16.2 0 32.3v32.4l28 16.1 28-16.1V32.3zM28 80.8V97'/%3E%3Cpath d='M28 27 9.300 37.800v21.400L28 70l18.700-10.800V37.800z' stroke-opacity='.45'/%3E%3C/g%3E%3C/svg%3E"); -webkit-mask: linear-gradient(90deg, transparent 25%, #000); mask: linear-gradient(90deg, transparent 25%, #000); }
+.masthead::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, #cfe9e2, #8fc4cf 18%, #e3c3d6 36%, #efe6d6 52%, #9fd8c8 70%, #bcbfe6 86%, #cfe9e2); }
+.masthead .wrap { position: relative; z-index: 1; padding-top: 26px; padding-bottom: 24px; display: grid; grid-template-columns: 64px 1fr auto; align-items: center; gap: 0 18px; }
+.masthead .wrap::before { content: ""; grid-row: 1 / 3; width: 64px; height: 72px; background: url("../../img/emblem.webp") center / contain no-repeat; }
+.eyebrow { grid-column: 2 / -1; align-self: end; margin: 0; font-size: 0.86rem; color: #98a3a2; }
 h1 { font-size: clamp(1.9rem, 4.6vw, 2.75rem); letter-spacing: -0.01em; }
 .editions { display: flex; flex-wrap: wrap; gap: 8px; }
-.editions a { display: inline-flex; align-items: baseline; gap: 6px; padding: 7px 12px; border: 1px solid var(--ink); background: var(--paper); color: var(--ink); text-decoration: none; font: 600 0.92rem/1.2 var(--serif); }
-.editions a span { font: 400 0.78rem/1 var(--sans); color: var(--ink-3); }
-.editions a:hover, .editions a.from { background: var(--ink); color: var(--paper-hi); }
-.editions a:hover span, .editions a.from span { color: var(--paper-lo); }
+.editions a { display: inline-flex; align-items: baseline; gap: 6px; padding: 8px 13px; border: 1px solid rgba(196, 226, 219, 0.32); border-radius: 4px; color: #e9ece8; text-decoration: none; font: 600 0.92rem/1.2 var(--serif); }
+.editions a span { font: 400 0.78rem/1 var(--sans); color: #98a3a2; }
+.editions a:hover { background: rgba(185, 228, 218, 0.18); color: #fff; }
 
 /* 차례 + 본문 */
 .layout { display: grid; grid-template-columns: 12.5rem minmax(0, 1fr); gap: 44px; padding-top: 32px; padding-bottom: 56px; }
@@ -236,7 +238,9 @@ table.courses th { white-space: nowrap; font-family: var(--serif); background: v
 @media (max-width: 640px) {
   .wrap { padding: 0 16px; }
   body { font-size: 15px; }
-  .masthead .wrap { grid-template-columns: 1fr; padding-top: 18px; padding-bottom: 14px; }
+  .masthead .wrap { grid-template-columns: 48px 1fr; gap: 0 12px; padding-top: 16px; padding-bottom: 18px; }
+  .masthead .wrap::before { width: 48px; height: 54px; }
+  .editions { grid-column: 1 / -1; margin-top: 12px; }
   ol.strip { grid-template-columns: minmax(0, 1fr); }
   ol.strip > li, ol.strip > li:nth-child(even) { border-left: 0; border-top: 1px solid var(--rule); }
   ol.strip > li:first-child { border-top: 0; }
@@ -260,6 +264,7 @@ table.courses th { white-space: nowrap; font-family: var(--serif); background: v
 
 /* 인쇄 */
 @media print {
+  .masthead { color: #1f1d1a; } .masthead::before { display: none; }
   @page { margin: 15mm 14mm; }
   html, body, .masthead, .colophon, details.lesson[open], .card, .applies, ul.caveats li, dl.defs > div, ol.rules > li, ol.strip, .filters, .factbox, ul.stds li, .care > div { background: #fff !important; }
   body { font-size: 10pt; line-height: 1.5; color: #000; }
