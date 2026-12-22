@@ -194,7 +194,7 @@ class App {
     const { ctx, cam, dpr } = this;
     this.updateLod();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = '#0a1420';
+    ctx.fillStyle = '#05302b';
     ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = this.marginPattern(ctx);
@@ -255,7 +255,7 @@ class App {
     cv.width = w * z; cv.height = h * z;
     const c = cv.getContext('2d');
     c.scale(z, z);
-    c.strokeStyle = 'rgba(191,229,220,0.09)';
+    c.strokeStyle = 'rgba(160,240,214,0.13)';
     c.stroke(new Path2D('M28 0v16.2M28 16.2 0 32.3v32.4l28 16.1 28-16.1V32.3zM28 80.8V97'));
     c.stroke(new Path2D('M28 27 9.3 37.8v21.4L28 70l18.7-10.8V37.8z'));
     this._turtle = ctx.createPattern(cv, 'repeat');
@@ -275,8 +275,8 @@ class App {
     ];
     for (const [ax, ay, bx, by, rx, ry, rw, rh] of edges) {
       const lg = ctx.createLinearGradient(ax, ay, bx, by);
-      lg.addColorStop(0, 'rgba(8,16,28,0.75)');
-      lg.addColorStop(1, 'rgba(8,16,28,0)');
+      lg.addColorStop(0, 'rgba(3,38,36,0.7)');
+      lg.addColorStop(1, 'rgba(3,38,36,0)');
       ctx.fillStyle = lg;
       ctx.fillRect(rx, ry, rw, rh);
     }
@@ -305,7 +305,7 @@ class App {
         ctx.moveTo(tx(x0), ty(y0));
         ctx.lineTo(tx(x1), ty(y1));
       }
-      ctx.strokeStyle = 'rgba(6,8,12,0.85)';
+      ctx.strokeStyle = 'rgba(2,26,23,0.85)';
       ctx.lineWidth = 5;
       ctx.stroke();
       ctx.strokeStyle = '#f4fffb';
@@ -316,7 +316,7 @@ class App {
     if (this.selItem && this.selItem.cell != null && this.selItem.cell >= 0) {
       ctx.beginPath();
       grid.pathHex(ctx, this.selItem.cell, s, cam.x - cam.vw / 2 / s, cam.y - cam.vh / 2 / s);
-      ctx.strokeStyle = 'rgba(6,8,12,0.85)';
+      ctx.strokeStyle = 'rgba(2,26,23,0.85)';
       ctx.lineWidth = 4.5;
       ctx.stroke();
       ctx.strokeStyle = '#f4fffb';

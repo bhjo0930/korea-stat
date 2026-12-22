@@ -57,7 +57,7 @@ export class Minimap {
     b.width = W * dpr;
     b.height = H * dpr;
     const c = b.getContext('2d');
-    c.fillStyle = '#0f2236';
+    c.fillStyle = '#04554f';
     c.fillRect(0, 0, b.width, b.height);
     const s = (W * dpr) / (f.x1 - f.x0);
     for (let i = 0; i < G.n; i++) {
@@ -65,7 +65,7 @@ export class Minimap {
       if (o < 0 && !w.foreign[i]) continue;
       c.beginPath();
       G.pathHex(c, i, s, f.x0, f.y0, 1.1);
-      c.fillStyle = o >= 0 ? STATE_COLORS[w.states[o].code] : '#7d786b';
+      c.fillStyle = o >= 0 ? STATE_COLORS[w.states[o].code] : '#7f8f7c';
       c.fill();
     }
     this.base = b;

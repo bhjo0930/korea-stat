@@ -267,7 +267,7 @@ export class Share {
       cam.scale = a.cam.scale * Math.min(P.W / a.cam.vw, MAPH / a.cam.vh);
       cam.clamp();
     }
-    ctx.fillStyle = '#0c1826';
+    ctx.fillStyle = '#05302b';
     ctx.fillRect(0, 0, P.W, P.H);
     ctx.save();
     ctx.beginPath();
@@ -285,7 +285,7 @@ export class Share {
   band(ctx, lay, P) {
     const a = this.app, lens = a.lens, y0 = lay.maph, W = P.W, sq = lay.sq;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = '#0e0f14';
+    ctx.fillStyle = '#05302b';
     ctx.fillRect(0, y0, W, lay.band);
     // 자개 띠
     const ng = ctx.createLinearGradient(0, 0, W, 0);
@@ -309,14 +309,14 @@ export class Share {
     ctx.font = `700 30px ${FONT}`;
     const title = ellipsize(ctx, this.title(), titleMax - 46);
     ctx.fillText(title, PAD + 46, y0 + 46);
-    ctx.fillStyle = '#a69f8e';
+    ctx.fillStyle = '#a9c4b8';
     ctx.font = `400 15px ${FONT}`;
     const sub = lens ? `${lens.unit} · 어디서 센 값: ${lens.basis ?? '–'}` : '기복·피복·물';
     ctx.fillText(ellipsize(ctx, sub, titleMax), PAD + 2, y0 + 72);
     const sel = a.selItem ? `${KINDS[a.selItem.kind] ? KINDS[a.selItem.kind].label : ''}` : '';
     if (sel && !sq) ctx.fillText(sel, PAD + 2, y0 + 96);
     ctx.textAlign = 'right';
-    ctx.fillStyle = '#e6dfcf';
+    ctx.fillStyle = '#f1f0df';
     ctx.font = `600 16px ${FONT}`;
     ctx.fillText(vint, W - PAD, y0 + 42);
     ctx.fillStyle = '#a9ded4';
@@ -335,7 +335,7 @@ export class Share {
           const x = lx + (k % lay.cols) * cw, y = ly + 14 + Math.floor(k / lay.cols) * 22;
           ctx.fillStyle = s.color;
           ctx.fillRect(x, y, 16, 14);
-          ctx.fillStyle = '#e6dfcf';
+          ctx.fillStyle = '#f1f0df';
           ctx.fillText(ellipsize(ctx, String(s.label), cw - 26), x + 22, y + 12);
           drawn.push(String(s.label));
         });
@@ -346,7 +346,7 @@ export class Share {
         ctx.fillRect(lx, ly + 18, lw, 16);
         ctx.strokeStyle = 'rgba(0,0,0,0.5)';
         ctx.strokeRect(lx + 0.5, ly + 18.5, lw - 1, 15);
-        ctx.fillStyle = '#e6dfcf';
+        ctx.fillStyle = '#f1f0df';
         steps.forEach((s, k) => {
           const x = lx + (lw * k) / (steps.length - 1);
           ctx.textAlign = k === 0 ? 'left' : k === steps.length - 1 ? 'right' : 'center';
@@ -358,7 +358,7 @@ export class Share {
       const ny = ly + lay.legH;
       ctx.fillStyle = 'rgba(150,150,150,0.8)';
       ctx.fillRect(lx, ny - 11, 14, 12);
-      ctx.fillStyle = '#a69f8e';
+      ctx.fillStyle = '#a9c4b8';
       ctx.fillText(`자료 없음 · ${({ good: '높을수록 좋음', bad: '낮을수록 좋음' })[lens.higher_is] || '방향 없음'}`, lx + 20, ny);
     } else {
       const keys = TERRAIN_KEY.filter(([, t]) => ['평지', '산', '활엽수림', '침엽수림', '논', '밭', '시가지', '갯벌'].includes(t));
@@ -367,7 +367,7 @@ export class Share {
         const x = sq ? lx + k * cw : lx + (k % 4) * 130, y = sq ? ly + 14 : ly + 30 + Math.floor(k / 4) * 28;
         ctx.fillStyle = c;
         ctx.fillRect(x, y, 16, 14);
-        ctx.fillStyle = '#e6dfcf';
+        ctx.fillStyle = '#f1f0df';
         ctx.fillText(t, x + 22, y + 12);
         drawn.push(t);
       });
@@ -378,7 +378,7 @@ export class Share {
     ctx.fillRect(PAD, cy - 4, W - 2 * PAD, 1);
     ctx.font = `400 ${CREDIT_FONT}px ${FONT}`;
     lay.lines.forEach((l, k) => {
-      ctx.fillStyle = l.warn ? '#f0b46a' : '#b3ab98';
+      ctx.fillStyle = l.warn ? '#f0b46a' : '#b4cbbf';
       ctx.fillText(l.text, PAD, cy + 12 + k * CREDIT_LH);
     });
     // 검사용: 그린 범례 항목과 출처 줄, 제목이 차지한 오른쪽 끝 (QA 가 화면 범례·출처와 대조)

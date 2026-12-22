@@ -139,7 +139,7 @@ export class Banners {
       const { c, x, y, w, h, sx, sy, icon, m } = items[k];
       const col = STATE_COLORS[c.sido];
       const sel = c.id === selected, hov = c.id === hover;
-      ctx.strokeStyle = 'rgba(20,20,28,0.8)';
+      ctx.strokeStyle = 'rgba(3,32,28,0.85)';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.moveTo(sx, y + h);
@@ -149,14 +149,14 @@ export class Banners {
       ctx.arc(sx, sy, 3, 0, Math.PI * 2);
       ctx.fillStyle = col;
       ctx.fill();
-      ctx.strokeStyle = '#141820';
+      ctx.strokeStyle = '#042a25';
       ctx.stroke();
       ctx.beginPath();
       ctx.roundRect(x, y, w, h, 3);
-      ctx.fillStyle = sel ? 'rgba(12,13,17,0.98)' : hov ? 'rgba(34,38,45,0.97)' : 'rgba(14,15,20,0.9)';
+      ctx.fillStyle = sel ? 'rgba(3,36,32,0.98)' : hov ? 'rgba(20,84,74,0.97)' : 'rgba(4,42,37,0.92)';
       ctx.fill();
       ctx.lineWidth = sel ? 2 : 1;
-      ctx.strokeStyle = sel ? '#f4fbf7' : 'rgba(214,232,226,0.42)';
+      ctx.strokeStyle = sel ? '#f4fbf7' : 'rgba(186,236,218,0.5)';
       ctx.stroke();
       ctx.beginPath();
       ctx.roundRect(x + 3, y + 3, icon, H1 - 6, 2);
@@ -188,7 +188,7 @@ export class Banners {
       ctx.fillStyle = '#f4f1ea';
       ctx.fillText(c.name, x + 6 + icon, y + H1 / 2 + 0.5);
       ctx.font = `500 11px ${FONT}`;
-      ctx.fillStyle = '#b9c2c0';
+      ctx.fillStyle = '#c4d6ca';
       ctx.fillText(fmtMan(c.population), x + 6 + icon + m.name + 5, y + H1 / 2 + 0.5);
       if (this.withYields && m.ytxt.length) {
         ctx.strokeStyle = 'rgba(255,255,255,0.1)';
@@ -201,7 +201,7 @@ export class Banners {
         for (const [ic, t, tw] of m.ytxt) {
           drawIcon(ctx, ic, xx + 5.5, yy - 0.5, 12);
           ctx.font = `500 10px ${FONT}`;
-          ctx.fillStyle = t === '–' ? '#82868a' : '#e6ece8';
+          ctx.fillStyle = t === '–' ? '#93ab9f' : '#e6ece8';
           ctx.fillText(t, xx + 13, yy);
           xx += 13 + tw + 5;
         }

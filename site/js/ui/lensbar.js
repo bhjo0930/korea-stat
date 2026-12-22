@@ -11,8 +11,8 @@ export const TERRAIN_KEY = [
   ['#64904a', '활엽수림', 'cv-forest'], ['#2c5a46', '침엽수림', 'cv-conifer'], ['#4b7546', '혼효림', 'cv-mixed'],
   ['#b8d05c', '논', 'cv-paddy'], ['#d0b46e', '밭', 'cv-field'], ['#9b9440', '과수원', 'cv-orchard'], ['#d8d8ce', '시설재배지', 'cv-greenhouse'],
   ['#b0a098', '시가지', 'cv-built'],
-  ['#569ac2', '호수·저수지'], ['#94886c', '갯벌', 'cv-tidal'],
-  ['#4f98b6', '연안', 'cv-shallow'], ['#244f7e', '먼바다', 'cv-deep'], ['#9a9482', '외국 땅'],
+  ['#3aa0b4', '호수·저수지'], ['#94886c', '갯벌', 'cv-tidal'],
+  ['#2fb3aa', '연안', 'cv-shallow'], ['#065a64', '먼바다', 'cv-deep'], ['#949c86', '외국 땅'],
 ];
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const LOD_OPTS = [['auto', '배율 따라'], ['sido', '시도'], ['sgg', '시군구'], ['hex', '칸'], ['emd', '읍면동']];

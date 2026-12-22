@@ -1,4 +1,4 @@
-/* korea-stat 화면 틀 — 나전칠기: 옻칠한 검은 판, 가는 자개 줄, 거북등 무늬(귀갑문). 귀갑문은 이 지도의 육각 칸과 같은 모양이다.
+/* korea-stat 화면 틀 — 비취색 판, 가는 자개 줄, 거북등 무늬(귀갑문). 귀갑문은 이 지도의 육각 칸과 같은 모양이다.
    넓은 화면: 위 상단 띠 · 왼쪽 렌즈 레일(누르면 서랍) · 오른쪽 정보 패널 · 왼쪽 아래 범례 · 오른쪽 아래 층 조작과 미니맵.
    좁은 화면(700px 이하): 상단 띠 · 아래 렌즈 띠 · 아래에서 올라오는 패널 · 오른쪽 세로 층 조작.
    글꼴은 사이트에 실린 OFL 글꼴(fonts/)이고, 없으면 기기의 글꼴로 넘어간다. 아이콘은 js/ui/icons.js 와 img/. */
@@ -6,21 +6,21 @@
 @font-face { font-family: "Yeojido Sans"; src: url("../fonts/YeojidoSans-VF.subset.woff2") format("woff2"); font-weight: 45 930; font-display: swap; }
 
 :root {
-  --lac: #0d0e13; --lac-1: #14161c; --lac-2: #1c1f27; --lac-3: #272b35;
-  --veil: rgba(13, 14, 19, 0.93);
-  --line: rgba(196, 226, 219, 0.16); --line-2: rgba(196, 226, 219, 0.32);
-  --text: #e9ece8; --mid: #c3cac7; --dim: #98a3a2;
-  --nacre: #b9e4da; --nacre-bg: rgba(185, 228, 218, 0.1); --nacre-bg2: rgba(185, 228, 218, 0.18);
+  --lac: #05302b; --lac-1: #083a34; --lac-2: #0e4a42; --lac-3: #1a5f54;
+  --veil: rgba(5, 46, 41, 0.94);
+  --line: rgba(186, 236, 218, 0.2); --line-2: rgba(186, 236, 218, 0.38);
+  --text: #f4f3e3; --mid: #d3dfd0; --dim: #a9c4b8;
+  --nacre: #b5efdc; --nacre-bg: rgba(140, 236, 206, 0.11); --nacre-bg2: rgba(140, 236, 206, 0.22);
   --sheen: linear-gradient(90deg, #cfe9e2, #8fc4cf 18%, #e3c3d6 36%, #efe6d6 52%, #9fd8c8 70%, #bcbfe6 86%, #cfe9e2);
   --amber: #f0b072; --up: #7fd6b0; --down: #f2957c;
   --turtle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97'%3E%3Cg fill='none' stroke='%23bfe5dc'%3E%3Cpath d='M28 0v16.2M28 16.2 0 32.3v32.4l28 16.1 28-16.1V32.3zM28 80.8V97'/%3E%3Cpath d='M28 27 9.300 37.800v21.400L28 70l18.700-10.800V37.800z' stroke-opacity='.45'/%3E%3C/g%3E%3C/svg%3E");
   --serif: "Hahmlet", "AppleMyungjo", "Batang", serif;
   --font: "Yeojido Sans", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
   --bar: 56px; --rail: 76px; --panel-w: 384px; --mini-h: 230px; --r: 4px;
-  --shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  --shadow: 0 10px 30px rgba(0, 24, 21, 0.5);
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; overflow: hidden; background: #0a1420; color: var(--text); font: 13px/1.5 var(--font); word-break: keep-all; overflow-wrap: break-word; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--lac); color: var(--text); font: 13px/1.5 var(--font); word-break: keep-all; overflow-wrap: break-word; }
 button, select, input { font: inherit; color: inherit; }
 button { cursor: pointer; background: none; border: 1px solid transparent; border-radius: var(--r); padding: 0; }
 a { color: var(--nacre); text-underline-offset: 3px; }
@@ -39,7 +39,7 @@ input[type="checkbox"] { accent-color: #7fc5b8; }
 .ico { display: inline-block; flex: none; width: 1.5em; height: 1.5em; vertical-align: -0.4em; background: url("../img/icons.webp") calc(var(--ix) * 100% / 9) calc(var(--iy) * 100% / 9) / 1000% 1000% no-repeat; }
 
 /* 스크롤 막대 */
-#panel, #report, .drawer ul, #almanac .sheet, #help .sheet, #legend, .subs, #search ul { scrollbar-width: thin; scrollbar-color: rgba(185, 228, 218, 0.3) transparent; }
+#panel, #report, .drawer ul, #almanac .sheet, #help .sheet, #legend, .subs, #search ul { scrollbar-width: thin; scrollbar-color: rgba(181, 239, 220, 0.34) transparent; }
 
 /* ---------- 지도 · 첫 화면 ---------- */
 #map { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
@@ -225,7 +225,7 @@ body.panel-open #minimap, body.panel-open #layerctl { right: calc(var(--panel-w)
 #layerctl i.tr, #panel i.trk { display: inline-block; width: 16px; height: 4px; background: rgba(255, 196, 96, 0.85); border-radius: 2px; vertical-align: middle; }
 
 /* ---------- 말풍선 ---------- */
-#tooltip, #fnpop { position: fixed; z-index: 35; background: rgba(13, 14, 19, 0.97); border: 1px solid var(--line-2); border-radius: var(--r); box-shadow: var(--shadow); font-size: 12px; color: var(--mid); }
+#tooltip, #fnpop { position: fixed; z-index: 35; background: rgba(4, 40, 36, 0.97); border: 1px solid var(--line-2); border-radius: var(--r); box-shadow: var(--shadow); font-size: 12px; color: var(--mid); }
 #tooltip { z-index: 30; pointer-events: none; padding: 8px 11px; max-width: 300px; }
 #tooltip b { color: #fff; }
 #tooltip .lensv { color: var(--nacre); }
@@ -249,7 +249,7 @@ body.panel-open #minimap, body.panel-open #layerctl { right: calc(var(--panel-w)
 #panel .sub a, #panel p a { cursor: pointer; text-decoration: underline; text-decoration-color: var(--line-2); color: var(--nacre); }
 #panel .badges { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding-right: 30px; }
 #panel .badges .tags { display: contents; }
-#panel .badges span, #panel .ctag { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; line-height: 1.4; padding: 1px 7px; border-radius: 2px; background: rgba(0, 0, 0, 0.4); border: 1px solid var(--line); color: var(--mid); }
+#panel .badges span, #panel .ctag { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; line-height: 1.4; padding: 1px 7px; border-radius: 2px; background: rgba(0, 24, 21, 0.45); border: 1px solid var(--line); color: var(--mid); }
 #panel .badges .ico { width: 13px; height: 13px; }
 #panel .badges img.bi { width: 16px; height: 16px; }
 #panel .badges span.frontier { background: rgba(235, 110, 30, 0.35); }
@@ -290,8 +290,8 @@ body.panel-open #minimap, body.panel-open #layerctl { right: calc(var(--panel-w)
 #panel .note, #panel .official-note { font-size: 11px; color: var(--dim); }
 
 .chart { width: 100%; height: auto; display: block; }
-.chart text { font-size: 9.5px; fill: #98a3a2; font-family: var(--font); }
-.chart text.lab { font-size: 10px; fill: #c3cac7; }
+.chart text { font-size: 9.5px; fill: var(--dim); font-family: var(--font); }
+.chart text.lab { font-size: 10px; fill: var(--mid); }
 .chart .grid { stroke: rgba(255, 255, 255, 0.07); }
 #panel .pop-charts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 6px; }
 #panel .pop-charts figure { margin: 0; min-width: 0; }
@@ -315,7 +315,7 @@ body.panel-open #minimap, body.panel-open #layerctl { right: calc(var(--panel-w)
 #panel .kv.kv3 > div > b { font-size: 14px; white-space: nowrap; }
 #panel .kv.kv3 > div > b small { color: var(--dim); font-weight: 400; }
 #panel .kv.kv3 em { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#panel .na { font-size: 12px; text-decoration: underline dotted rgba(152, 163, 162, 0.6); text-underline-offset: 3px; cursor: help; }
+#panel .na { font-size: 12px; text-decoration: underline dotted rgba(169, 196, 184, 0.7); text-underline-offset: 3px; cursor: help; }
 #panel b.rng { display: block; font-size: 13.5px; }
 #panel b.sm2 { font-size: 12px; font-weight: 600; }
 .ext { margin-top: 10px; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 8px; padding: 8px 11px; background: var(--lac-2); border-radius: var(--r); }
@@ -420,10 +420,10 @@ body.panel-open #minimap, body.panel-open #layerctl { right: calc(var(--panel-w)
 #panel details.hsu { margin: 2px 0; }
 #panel details.hsu summary { cursor: pointer; font-size: 12px; }
 #panel details.hsu summary small { color: var(--dim); }
-#panel .fn, #panel .ipop { display: inline-block; margin-left: 4px; padding: 0 2px; border: 0; color: #86b5ab; font-size: 12px; line-height: 1; cursor: help; }
+#panel .fn, #panel .ipop { display: inline-block; margin-left: 4px; padding: 0 2px; border: 0; color: #94d3c0; font-size: 12px; line-height: 1; cursor: help; }
 #panel .fn:hover, #panel .ipop:hover, #panel .ipop[aria-expanded="true"] { color: var(--nacre); }
 #panel details.caveats { margin: 10px 0 2px; font-size: 11px; color: var(--dim); }
-#panel details.caveats summary { cursor: pointer; color: #86b5ab; }
+#panel details.caveats summary { cursor: pointer; color: #94d3c0; }
 #panel details.caveats ol { margin: 4px 0 0; padding-left: 18px; }
 #panel details.caveats li { margin: 3px 0; }
 .pending { padding: 14px; text-align: center; border: 1px dashed var(--line-2); border-radius: var(--r); color: var(--dim); }
@@ -467,14 +467,14 @@ body.panel-open #minimap, body.panel-open #layerctl { right: calc(var(--panel-w)
 #report .rt tr.gap td { color: var(--dim); text-align: center; border: 0; padding: 0; }
 #report .rule { margin: 8px 0 0; font-size: 11px; }
 
-#search, #almanac, #help, #pngpreview { position: fixed; inset: 0; background: rgba(5, 6, 9, 0.66); display: flex; justify-content: center; align-items: center; padding: 20px; }
+#search, #almanac, #help, #pngpreview { position: fixed; inset: 0; background: rgba(1, 24, 21, 0.68); display: flex; justify-content: center; align-items: center; padding: 20px; }
 #search { z-index: 40; align-items: flex-start; padding: 84px 10px 10px; }
 #almanac { z-index: 40; } #help { z-index: 45; } #pngpreview { z-index: 47; }
 #search .box { width: min(600px, 100%); overflow: hidden; }
 #search .in { display: flex; align-items: center; gap: 12px; padding: 0 16px; border-bottom: 1px solid var(--line); }
 #search .in .ico { width: 26px; height: 26px; }
 #search input { flex: 1; min-width: 0; padding: 17px 0; font-size: 16px; background: none; border: 0; outline: none; text-overflow: ellipsis; }
-#search input::placeholder { color: #87918f; }
+#search input::placeholder { color: #a0b9ae; }
 #search ul { list-style: none; margin: 0; padding: 6px; max-height: 64vh; overflow-y: auto; }
 #search li { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 3px; cursor: pointer; }
 #search li .ico { width: 24px; height: 24px; }

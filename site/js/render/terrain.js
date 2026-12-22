@@ -29,7 +29,7 @@ const LAND_STOPS = [
   [0, [150, 196, 98]], [40, [140, 188, 92]], [120, [124, 172, 84]], [250, [128, 160, 80]],
   [420, [150, 154, 86]], [650, [166, 145, 94]], [900, [160, 130, 98]], [1200, [150, 132, 116]], [1700, [196, 190, 182]],
 ];
-const FOREIGN_STOPS = [[0, [164, 158, 142]], [300, [150, 144, 130]], [800, [134, 127, 116]], [1500, [158, 154, 148]]];
+const FOREIGN_STOPS = [[0, [160, 166, 146]], [300, [146, 152, 134]], [800, [128, 135, 118]], [1500, [154, 160, 148]]];
 
 // 피복 색. 대분류(cover_keys)와 세부(숲 종류·농경지 종류). 세부 비율이 있는 칸(공식 자료)은 세부 색을 섞는다.
 export const COVER_RGB = {
@@ -41,15 +41,17 @@ export const COVER_RGB = {
 export const CROP_RGB = { paddy: COVER_RGB.paddy, field: COVER_RGB.field, orchard: COVER_RGB.orchard, greenhouse: COVER_RGB.greenhouse };
 // 세부 비율로 색을 섞을 때 쓰는 열 (forest·crop 은 세부로 나눠 섞고, crop 의 나머지는 기타재배지)
 const LEAF_KEYS = ['broadleaf', 'conifer', 'mixed', 'paddy', 'field', 'orchard', 'greenhouse', 'built', 'grass', 'wetland', 'bare', 'water'];
-export const LAKE_RGB = [86, 154, 194];
+export const LAKE_RGB = [58, 160, 180];
 export const TIDAL_RGB = [148, 136, 108];
+// 비취색 바다: 물가 → 대륙붕(200 m) → 비탈 → 먼바다
+const SEA_RGB = { near: [58, 190, 178], shelf: [20, 152, 148], slope: [10, 116, 120], deep: [3, 74, 84] };
 
 // 바닥 무늬의 짙기 (나머지는 표고·피복 비율을 섞은 바탕색)
 const GROUND_ALPHA = { paddy: 0.72, field: 0.72, grass: 0.5, built: 0.6, forest: 0.42, bare: 0.6, tidal: 0.6, shallow: 0.3, deep: 0.45 };
 // 칸 반지름이 이 화소보다 작으면 멀리 보는 그림 (산만 추려서)
 const FAR_RPX = 15;
 // 읍면동 단계에서 렌즈를 켰을 때 동 경계 밖(바닷가)의 물빛
-const SHORE_RGB = [96, 158, 182];
+const SHORE_RGB = [70, 180, 170];
 // 시가지 비율이 이 값 이상인 칸은 도심 그림, 아니면 마을 그림 (연감 '지형 규칙'에 적는다)
 export const CITY_SHARE = 0.5;
 
@@ -168,14 +170,14 @@ export class TerrainRenderer {
       if (this.owner[i] >= 0 && this.water[i] === 3) this.base[i] = LAKE_RGB.slice();
       else if (this.owner[i] >= 0) this.base[i] = mul(mix(ramp(LAND_STOPS, this.elev[i]), this.coverMix(i) || ramp(LAND_STOPS, this.elev[i]), 0.62), j);
       else if (this.foreign[i]) this.base[i] = mul(ramp(FOREIGN_STOPS, this.elev[i]), j);
-      else if (this.water[i] === 4) this.base[i] = mul(mix(TIDAL_RGB, [86, 160, 186], Math.max(0, 1 - this.tidal[i]) * 0.5), j);
+      else if (this.water[i] === 4) this.base[i] = mul(mix(TIDAL_RGB, SEA_RGB.near, Math.max(0, 1 - this.tidal[i]) * 0.5), j);
       else if (this.water[i] === 1) {
         const d = Math.min(1, (-this.elev[i] - 200) / 2200);
-        this.base[i] = mix([44, 98, 140], [22, 58, 99], Math.max(0, d));
+        this.base[i] = mix(SEA_RGB.slope, SEA_RGB.deep, Math.max(0, d));
       } else if (this.water[i] === 3) this.base[i] = LAKE_RGB.slice();
       else {
         const d = Math.min(1, Math.max(0, -this.elev[i] / 200));
-        this.base[i] = mix(mix([86, 160, 186], [58, 122, 162], d), TIDAL_RGB, Math.min(0.45, this.tidal[i] * 1.2));
+        this.base[i] = mix(mix(SEA_RGB.near, SEA_RGB.shelf, d), TIDAL_RGB, Math.min(0.45, this.tidal[i] * 1.2));
       }
     }
     this.nb = new Int32Array(n * 6);

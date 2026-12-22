@@ -133,7 +133,7 @@ export function drawBadge(ctx, kind, x, y, r, hsr = false, sel = false) {
     return;
   }
   badgePath(ctx, K.shape, x, y + 1.2, r + 1.4);
-  ctx.fillStyle = 'rgba(8,9,12,0.62)';
+  ctx.fillStyle = 'rgba(2,30,27,0.66)';
   ctx.fill();
   badgePath(ctx, K.shape, x, y, r);
   ctx.fillStyle = K.color;
@@ -651,7 +651,7 @@ export class LayerRenderer {
         const w = ctx.measureText(t).width + 5;
         ctx.beginPath();
         ctx.roundRect(p.x + p.r * 0.55, p.y - p.r - 5, w, 11, 5);
-        ctx.fillStyle = 'rgba(20,20,28,0.9)';
+        ctx.fillStyle = 'rgba(4,42,37,0.92)';
         ctx.fill();
         ctx.fillStyle = '#fff';
         ctx.textBaseline = 'middle';

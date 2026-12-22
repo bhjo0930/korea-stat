@@ -10,7 +10,8 @@
 하는 일
   1. 조각 48개를 같은 비율로 줄여 8×6 칸에 담는다. 칸마다 가로는 가운데, 세로는 바닥에 맞춘다
   2. 산과 숲은 조금 밝게 한다 (작게 줄여도 검은 점으로 뭉치지 않게)
-  3. 바닥 무늬 9개는 가장자리를 겹쳐 섞어 이어 붙여도 이음매가 보이지 않게 한다
+  3. 바다(연안·먼바다 무늬, 물결 조각)는 파란 원본의 빛깔만 비취색으로 돌린다
+  4. 바닥 무늬 9개는 가장자리를 겹쳐 섞어 이어 붙여도 이음매가 보이지 않게 한다
 칸 순서는 site/js/render/tileart.js 의 SPRITES·GROUNDS 와 같아야 한다.
 """
 import os
@@ -22,12 +23,23 @@ SRC = os.path.join(ROOT, 'tools', 'tiles_src')
 OUT = os.path.join(ROOT, 'site', 'img')
 CELL, COLS = 160, 8
 GROUND, BLEND = 256, 40
+JADE_HUE = 125       # 0–255 (약 176°)
+WAVES = 4            # 마지막 조각 4개가 물결
 
 
 def lift(im, g):
     """어두운 쪽을 밝힌다 (작게 줄여도 검은 점으로 뭉치지 않게). g 가 작을수록 밝다."""
     t = [round(255 * (v / 255) ** g) for v in range(256)]
     return im.point(t * 3 + (list(range(256)) if im.mode == 'RGBA' else []))
+
+
+def jade(im):
+    """파란 물빛을 비취색으로: 색상만 바꾸고 밝기와 무늬는 그대로 둔다."""
+    h, s, v = im.convert('RGB').convert('HSV').split()
+    out = Image.merge('HSV', (h.point([JADE_HUE] * 256), s, v)).convert('RGB')
+    if im.mode == 'RGBA':
+        out.putalpha(im.getchannel('A'))
+    return out
 
 
 def pieces():
@@ -58,6 +70,8 @@ def main():
     pics = list(pieces())
     atlas = Image.new('RGBA', (COLS * CELL, len(pics) // COLS * CELL))
     for k, (p, z) in enumerate(pics):
+        if k >= len(pics) - WAVES:
+            p = jade(p)
         z = min(z, CELL / p.width, CELL / p.height)
         p = p.resize((round(p.width * z), round(p.height * z)), Image.LANCZOS)
         atlas.paste(p, (k % COLS * CELL + (CELL - p.width) // 2, (k // COLS + 1) * CELL - p.height))
@@ -68,7 +82,8 @@ def main():
         # 흰 틈과 붓 자국 가장자리를 피해 칸 안쪽만 쓴다
         x, y, s = (0.022 + 0.3295 * (k % 3)) * im.width, (0.022 + 0.3295 * (k // 3)) * im.width, 0.297 * im.width
         t = seamless(im.crop((round(x), round(y), round(x + s), round(y + s))), GROUND, BLEND)
-        g.paste(lift(t, 0.72) if k == 4 else t, (k % 3 * GROUND, k // 3 * GROUND))   # 4 = 숲
+        t = lift(t, 0.72) if k == 4 else jade(t) if k >= 7 else t   # 4 = 숲, 7·8 = 연안·먼바다
+        g.paste(t, (k % 3 * GROUND, k // 3 * GROUND))
     g.save(os.path.join(OUT, 'ground.webp'), quality=80, method=6)
     for f in ('tiles.webp', 'ground.webp'):
         print(f, os.path.getsize(os.path.join(OUT, f)))

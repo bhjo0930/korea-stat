@@ -64,7 +64,7 @@ function sheet(px, tone) {
     ctx.drawImage(cv, 0, 0);
     ctx.globalCompositeOperation = 'color';
     ctx.globalAlpha = tone === 'lens' ? 1 : 0.8;
-    ctx.fillStyle = tone === 'lens' ? '#777' : '#968c7a';
+    ctx.fillStyle = tone === 'lens' ? '#777' : '#8c957f';
     ctx.fillRect(0, 0, out.width, out.height);
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'destination-in';
