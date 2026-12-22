@@ -2,7 +2,7 @@
  "built": "2026-11-27",
  "fonts": [
   {
-   "role": "지도·출처·수업안 페이지 제목",
+   "role": "지도·출처·수업안 페이지 제목, 지도의 시도 이름",
    "css_family": "Hahmlet",
    "family_shown": "Hahmlet (함렛)",
    "author": "The Hahmlet Project Authors — 함민주(한글), Mark Frömberg(라틴) / Hypertype",

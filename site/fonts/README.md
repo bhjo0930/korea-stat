@@ -1,12 +1,12 @@
 # 사이트 글꼴
 
-지도(`site/index.html`)의 화면 틀, 출처 페이지(`site/sources/`), 교육의 활용 페이지(`site/edu/`)가 쓰는 글꼴이다. 지도 캔버스 안의 이름표는 기기의 글꼴을 쓴다.
+지도(`site/index.html`)의 화면 틀, 출처 페이지(`site/sources/`), 교육의 활용 페이지(`site/edu/`)가 쓰는 글꼴이다. 지도 캔버스 안의 이름표는 기기의 글꼴을 쓰되, 시도 이름만 Hahmlet 을 쓴다.
 모두 자체 호스팅이고 SIL Open Font License 1.1 이다. `python tools/build_fonts.py` 가 이 폴더의 파일을 다시 만든다
 (원본은 `tools/fonts_src/`, 2026-11-27 에 받음). 출처 기록(`pipeline/build_sources.py`)은 `fonts.json` 을 읽어 글꼴 이름과 이용허락을 적는다.
 
 | 파일 | 쓰임 | 원본 | 이용허락 |
 |---|---|---|---|
-| `Hahmlet-VF.subset.woff2` | 제목 | Hahmlet 1.002 가변(100–900), google/fonts `ofl/hahmlet/Hahmlet[wght].ttf` (커밋 c1eda92) | OFL 1.1 — `Hahmlet-OFL.txt`. 예약 글꼴 이름 없음 |
+| `Hahmlet-VF.subset.woff2` | 제목 · 지도의 시도 이름 | Hahmlet 1.002 가변(100–900), google/fonts `ofl/hahmlet/Hahmlet[wght].ttf` (커밋 c1eda92) | OFL 1.1 — `Hahmlet-OFL.txt`. 예약 글꼴 이름 없음 |
 | `YeojidoSans-VF.subset.woff2` | 본문 · 표 · 단추 | Pretendard Variable 1.309, orioncactus/pretendard `packages/pretendard/dist/public/variable/PretendardVariable.ttf` (커밋 7aeb069) | OFL 1.1 — `YeojidoSans-Pretendard-OFL.txt`. 예약 글꼴 이름 있음 (아래) |
 | `charset.txt` | 글자 범위 | KS X 1001 한글 2,350 + ASCII + 기호 + `site/data/*.json` · `site/js/**` · `site/sources/**` · `site/edu/**` 의 모든 글자 | — |
 

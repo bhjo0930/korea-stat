@@ -201,7 +201,7 @@ def main():
         return os.path.getsize(os.path.join(OUT, fn))
 
     fonts = [
-        {'role': '지도·출처·수업안 페이지 제목', 'css_family': 'Hahmlet', 'family_shown': 'Hahmlet (함렛)',
+        {'role': '지도·출처·수업안 페이지 제목, 지도의 시도 이름', 'css_family': 'Hahmlet', 'family_shown': 'Hahmlet (함렛)',
          'author': 'The Hahmlet Project Authors — 함민주(한글), Mark Frömberg(라틴) / Hypertype',
          'licence': 'SIL Open Font License 1.1', 'reserved_font_name': None, 'licence_file': 'Hahmlet-OFL.txt',
          'source_url': 'https://github.com/google/fonts/tree/main/ofl/hahmlet', 'source_ref': 'google/fonts c1eda92 (2026-03-03), Version 1.002',

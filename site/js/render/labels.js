@@ -1,7 +1,8 @@
 // 시도 이름: 가장 큰 육지 덩어리의 중심에 계산해 둔 위치·각도·크기로, 지형·경계 위 · 아이콘·깃발 아래 층에 반투명 명조로 새긴다 (7b #2).
 // 깃발·우선 아이콘과 겹치면 가까운 자리(위·아래·옆) 가운데 덜 겹치는 곳으로 옮기되, 시도 이름 때문에 깃발이나 아이콘을 숨기지 않는다. 누르면 시도 패널.
 
-const SERIF = '"Batang","AppleMyungjo","Nanum Myeongjo","Noto Serif KR",serif';
+// 사이트에 실은 Hahmlet (OFL 1.1) — 기기마다 같은 모양. 못 불러오면 기기의 명조
+const SERIF = '"Hahmlet","AppleMyungjo","Batang",serif';
 
 function overlap(a, b) {
   return Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));

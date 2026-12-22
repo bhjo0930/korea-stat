@@ -80,6 +80,8 @@ class App {
     if (this.ridges) this.terrain.setRidges(this.ridges);
     this.banners = new Banners(this.cities);
     this.labels = new StateLabels(this.states, this.cities);
+    // 캔버스는 글꼴을 기다리지 않으므로, 시도 이름 글꼴이 오면 한 번 더 그린다
+    if (document.fonts) document.fonts.load('700 32px Hahmlet', this.states.map((s) => s.short).join('')).then(() => this.requestDraw(), () => {});
     this.geoLabels = new GeoLabels(w);
     this.cityById = new Map(this.cities.map((c) => [c.id, c]));
     this.countyIndex = new Map(w.counties.map((c, k) => [c.code, k]));
