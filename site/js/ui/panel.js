@@ -996,6 +996,17 @@ export class Panel {
     }).join('');
     const order = D.shop_kinds.map((_, k) => k).sort((x, y) => D.shops[d][y] - D.shops[d][x]), nShop = D.shops[d].reduce((t, v) => t + v, 0);
     const kv = (t, v) => `<div><em>${t}</em><b>${v}</b></div>`;
+    // SGIS 가구·주택·일자리 (원자료가 없는 빌드에는 없다). 비공개 항목은 막대에서 빼고 몇 개인지 적는다
+    const C = D.census;
+    const known = (labels, vals) => labels.map((t, k) => [t, vals[k]]).filter((x) => x[1] != null && x[1] > 0);
+    const hbars = (rows) => (rows.length ? bars(rows.map((x) => x[0]), rows.map((x) => x[1]), '') : '<p class="dim">공개된 값이 없습니다.</p>');
+    const hid = (vals) => { const m = vals.filter((v) => v == null).length; return m ? `<p class="note">비공개 항목 ${m}개는 뺐습니다. 비율은 공개된 항목 안에서의 몫입니다.</p>` : ''; };
+    const nn = (v) => (v == null ? '<span class="na">자료 없음</span>' : num(v));
+    const census = C ? `
+      <h4>주택 <small>${esc(V.census)} 인구주택총조사${C.est[d] ? ' · 경계가 달라 추정' : ''}</small></h4>
+      <div class="kv">${kv('가구', nn(C.hh[d]))}${kv('주택', nn(C.house[d]))}</div>${hbars(known(C.house_kinds, C.kinds[d]))}${hid(C.kinds[d])}
+      <h4>일자리 <small>${esc(V.census)} 전국사업체조사${C.est[d] ? ' · 경계가 달라 추정' : ''}</small></h4>
+      <div class="kv">${kv('사업체', nn(C.biz[d]))}${kv('종사자', nn(C.emp[d]))}</div>${hbars(known(C.industries, C.ind[d]).sort((x, y) => y[1] - x[1]))}${hid(C.ind[d])}` : '';
     this.open(`
       <header style="--c:${esc(STATE_COLORS[st.code])}">
         <div class="badges"><span>${ico('pin')}읍면동</span></div>
@@ -1013,7 +1024,7 @@ export class Panel {
       <h4>가게 <small>${num(nShop)}곳 · ${esc(V.shop)}</small></h4>${nShop ? bars(order.map((k) => D.shop_kinds[k]), order.map((k) => D.shops[d][k]), '') : '<p class="dim">실린 가게가 없습니다.</p>'}
       <div class="kv">${kv('카페', num(D.cafe[d]))}${kv('편의점', num(D.conv[d]))}${kv('버스정류장', D.stop[d] == null ? '<span class="na">자료 없음</span>' : num(D.stop[d]))}</div>
       <h4>의료기관 <small>${esc(V.med)}</small></h4><div class="kv">${D.med_labels.map((t, k) => kv(esc(t), num(D.med[d][k]))).join('')}</div>
-      <h4>학교 <small>${esc(V.school)}</small></h4><div class="kv">${D.school_labels.map((t, k) => kv(esc(t), num(D.school[d][k]))).join('')}</div>
+      <h4>학교 <small>${esc(V.school)}</small></h4><div class="kv">${D.school_labels.map((t, k) => kv(esc(t), num(D.school[d][k]))).join('')}</div>${census}
       <h4>${esc(ct.name)}의 읍면동 <small>인구순 · 누르면 이동</small></h4>${this.dongList(D.siblings(d), d)}
       ${D.notes.map((t) => `<p class="note">${esc(t)}</p>`).join('')}`, 'dong');
   }

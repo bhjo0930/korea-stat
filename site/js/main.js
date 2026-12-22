@@ -666,6 +666,8 @@ class App {
       if (!v.lens) {
         // 읍면동 값의 색 범위가 따로 있으면(인구밀도) 그 범위로
         if (v.domain) v.lens = Object.assign(Object.create(L), { domain: v.domain });
+        // 범주 렌즈는 읍면동에만 있는 범주가 있어 범례를 동 값으로 만든다
+        else if (v.emd && L.scale === 'category') v.lens = Object.assign(Object.create(L), { values: v.emd });
         else if (!v.aggregated) v.lens = L;
         else {
           const d = Object.create(L);

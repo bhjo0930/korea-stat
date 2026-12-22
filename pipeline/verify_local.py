@@ -7,7 +7,7 @@ import sys
 
 from lib.common import load_json, site
 
-SIZE_MB = 1.8  # 두 파일 합 (첫 화면에는 불러오지 않는다)
+SIZE_MB = 2.2  # 두 파일 합 (첫 화면에는 불러오지 않는다)
 
 
 def checks():
@@ -19,6 +19,7 @@ def checks():
     bad = [k for k in ("code", "name", "sgg", "sido", "x", "y", "area", "pop", "mean_age", "decades", "old", "kid", "w2039", "hh", "hh1",
                        "shops", "cafe", "conv", "med", "stop", "school") if len(D[k]) != n]
     bad += [f"렌즈 {k}" for k, v in D["lenses"].items() if len(v) != n]
+    bad += [f"census {k}" for k, v in D.get("census", {}).items() if k not in ("industries", "house_kinds") and len(v) != n]
     if len(set(D["code"])) != n:
         bad.append("행정동 코드 중복")
     bad += [D["code"][k] for k in range(n) if W["counties"][D["sgg"][k]]["code"] != D["code"][k][:5] or W["states"][D["sido"][k]]["code"] != D["code"][k][:2]][:5]

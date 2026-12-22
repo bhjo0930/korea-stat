@@ -26,6 +26,8 @@ export const LENS_ICON = {
   single: 'solo', owner: 'key', long_commute: 'train', doctors: 'stethoscope', pm25: 'dust', health: 'heart',
   local_single: 'solo', local_kids: 'cradle', local_shops: 'purse', local_food: 'rice', local_cafe: 'pavilion', local_conv: 'coin',
   local_care: 'stethoscope', local_pharmacy: 'flask', local_bus: 'roadrail',
+  local_hh1: 'solo', local_hhsize: 'people', local_apt: 'city', local_detached: 'house', local_oldhouse: 'clock', local_smallhouse: 'key',
+  local_biz: 'hall', local_jobs: 'briefcase', local_mfg: 'robot', local_industry: 'trophy',
   degree: 'diploma', academies: 'ruler', religion: 'pray', religion_top: 'lotus',
   forest: 'pine', cropland: 'tractor', paddy_share: 'paddy', built: 'city', heritage: 'pagoda', disaster: 'storm',
 };

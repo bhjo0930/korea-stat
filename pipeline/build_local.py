@@ -27,13 +27,15 @@ import shapely
 from pyproj import Transformer
 from shapely.geometry import shape
 
-from lib import popstats
+from lib import gridpop, popstats, sgisdong
 from lib.common import SITE_DATA, load_json, raw, rnd, save_json, site
 from lib.profile import check_output
 
 SPLIT = 9                 # 지금 칸의 반지름을 이만큼 나눈다
 MIN_POP = 500             # 인구가 이보다 적은 동은 '인구당' 값을 내지 않는다
 MIN_HH = 100
+MIN_HOUSE = 100
+MIN_WORKERS = 100
 TO5179 = Transformer.from_crs("EPSG:4326", "EPSG:5179", always_xy=True)
 GROUP = {"id": "local", "name": "동네"}
 SQRT3 = math.sqrt(3.0)
@@ -169,7 +171,28 @@ def fine_grid(world, dongs, geoms):
     return {"split": SPLIT, "cols": cols, "rows": rows, "runs": out,
             "rule": f"지금 칸 반지름을 {SPLIT}로 나눈 가는 칸(약 {world['hex_km2'] / SPLIT ** 2:.2f} km²)의 가운데 점이 든 행정동. "
                     f"칸 하나보다 작아 빠지는 동 {len(given)}개에는 가장 가까운 칸을 하나 주었다. 줄마다 [빈칸 수, 이어진 칸 수, 동 번호]를 되풀이한다.",
-            }, len(given)
+            }, len(given), (ox + x[owner >= 0] * mpu, oy - y[owner >= 0] * mpu, owner[owner >= 0])
+
+
+# ---------- SGIS 가구·주택·사업체 (로그인 없이 받는 파일이지만 collect_keyless 밖. 없으면 이 항목만 빠진다) ----------
+def census(points, dongs, geoms):
+    path, grid_path = raw(*sgisdong.FILE), raw(*gridpop.FILE)
+    if not (os.path.exists(path) and os.path.exists(grid_path)):
+        log("SGIS 행정구역 통계나 격자 인구가 없어 가구·주택·사업체 항목을 뺀다")
+        return None
+    east, north, owner = points
+    # 점의 무게 = 그 점이 든 1 km 격자 인구를 격자 안의 점 수로 나눈 값. 사람이 없는 곳만 걸친 동도 옮길 수 있게 아주 작은 넓이 몫을 더한다
+    _, inv, cnt = np.unique(np.floor(east / 1000).astype(np.int64) * 10_000 + np.floor(north / 1000).astype(np.int64),
+                            return_inverse=True, return_counts=True)
+    weight = gridpop.point_weights(gridpop.load(grid_path), east, north) / cnt[inv] + 1e-3
+    values, dong_codes, names, shapes = sgisdong.load(path)
+    n = len(dongs)
+    xfer = sgisdong.transfer(shapes, names, geoms, [d["name"] for d in dongs], east, north, owner, weight)
+    c, split = sgisdong.convert(values, dong_codes, xfer, n)
+    c["est"] = split
+    log(f"SGIS 동 {len(xfer):,}개 → 통째로 옮김 {sum(len(x) == 1 and next(iter(x.values())) == 1 for x in xfer):,}, "
+        f"놓지 못함 {sum(not x for x in xfer)}, 나눠 옮겨 추정인 지금 동 {int(split.sum())}")
+    return c
 
 
 # ---------- 셈 ----------
@@ -375,7 +398,7 @@ def main():
     ksido = np.array([sido_i[d["sido"]] for d in dongs])
     area = shapely.area(geoms) / 1e6
     places = Places(geoms)
-    grid, given = fine_grid(world, dongs, geoms)
+    grid, given, points = fine_grid(world, dongs, geoms)
 
     vint = lenses["vintage"]
     f_emd = raw("population", f"jumin_age5_emd_{vint.replace('-', '')}.csv")
@@ -398,6 +421,7 @@ def main():
     stop, stop_v, stop_rep = stops(dongs, places)
     sch, sch_v = schools(n, places)
     care = med["clinic"] + med["hospital"]
+    sg = census(points, dongs, geoms)
 
     A = {"boundary": "행정동 경계 2026-10-01", "pop": f"행정안전부 주민등록 인구통계 ({vint})"}
     few = f"인구 {MIN_POP}명 미만인 동은 값을 내지 않는다."
@@ -437,6 +461,37 @@ def main():
              description="버스정류장 수 ÷ 행정동 경계 넓이. 여러 버스정보시스템에 겹쳐 실린 정류장(이름이 같고 좌표가 소수 넷째 자리까지 같음)은 한 번만 셌다. "
                          "길 양쪽 정류장은 따로 센다. 정류장이 하나도 실리지 않은 시군구는 0이 아니라 자료 없음이다."),
     ]
+    if sg is not None:
+        src = f"국가데이터처 SGIS 행정구역 통계 ({sgisdong.YEAR})"
+        moved_note = f"SGIS의 {sgisdong.BOUNDARY} 값을 지금 동으로 옮겼고, 경계가 바뀐 곳은 인구 비율로 나눈 추정이다."
+        census_of = f"{sgisdong.YEAR} 인구주택총조사(등록센서스). "
+        firms_of = f"{sgisdong.YEAR} 전국사업체조사. "
+        common = dict(vintage=sgisdong.YEAR, source=src, units_note=moved_note)
+        kind, built, size_, emp = sg["kind"], sg["year"], sg["area"], sg["emp"]
+        specs += [
+            dict(id="local_hh1", name="1인 가구(총조사)", unit="%", num=sg["hh"][:, 4], den=sg["hh_total"], mul=100, floor=MIN_HH, nd=1, format="pct1", scale="linear", ramp=violet,
+                 basis="실제 사는 곳", description=census_of + "가구 가운데 혼자 사는 가구의 비율. 주민등록 '1인 세대'와 달리 실제 사는 곳 기준이다.", **common),
+            dict(id="local_hhsize", name="평균 가구원", unit="명", num=sg["people_hh"], den=sg["hh_total"], mul=1, floor=MIN_HH, nd=2, format="f2", scale="linear", ramp=green,
+                 basis="실제 사는 곳", description=census_of + "가구 하나에 사는 사람 수의 평균.", **common),
+            dict(id="local_apt", name="아파트 비율", unit="%", num=kind[:, 2], den=sg["kind_total"], mul=100, floor=MIN_HOUSE, nd=1, format="pct1", scale="linear", ramp=blue,
+                 basis="주택 위치", description=census_of + "주택 가운데 아파트의 비율. 주택이 아닌 거처는 분모에 없다.", **common),
+            dict(id="local_detached", name="단독주택 비율", unit="%", num=kind[:, 1], den=sg["kind_total"], mul=100, floor=MIN_HOUSE, nd=1, format="pct1", scale="linear", ramp=green,
+                 basis="주택 위치", description=census_of + "주택 가운데 단독주택(다가구 포함)의 비율.", **common),
+            dict(id="local_oldhouse", name="1989년 이전 주택", unit="%", num=built[:, 0] + built[:, 1], den=sg["kind_total"], mul=100, floor=MIN_HOUSE, nd=1, format="pct1", scale="linear", ramp=warm,
+                 basis="주택 위치", description=census_of + "1989년까지 지은 주택의 비율.", **common),
+            dict(id="local_smallhouse", name="40㎡ 이하 주택", unit="%", num=size_[:, 0] + size_[:, 1], den=sg["kind_total"], mul=100, floor=MIN_HOUSE, nd=1, format="pct1", scale="linear", ramp=teal,
+                 basis="주택 위치", description=census_of + "연면적 40㎡ 이하 주택의 비율.", **common),
+            dict(id="local_biz", name="사업체 밀도", unit="곳/km²", num=sg["biz_total"], den=area, mul=1, floor=0, nd=1, format="f1", scale="log", ramp=warm,
+                 basis="사업체 위치", description=firms_of + "사업체 수 ÷ 행정동 경계 넓이. 상가 자료로 센 '가게 밀도'와 달리 모든 업종의 사업체다.", **common),
+            dict(id="local_jobs", name="일자리(주민 100명당)", unit="명", num=sg["emp_total"], den=pop, mul=100, floor=MIN_POP, nd=1, format="f1", scale="log", ramp=warm,
+                 basis="일터 위치 (분모는 그 동의 주민등록 인구)", description=firms_of + f"그 동 사업체의 종사자 수 ÷ 주민등록 인구 × 100. 일터가 모인 곳은 100을 크게 넘는다. {few}", **common),
+            dict(id="local_mfg", name="제조업 종사자", unit="%", num=emp[:, 2], den=sg["emp_total"], mul=100, floor=MIN_WORKERS, nd=1, format="pct1", scale="linear", ramp=violet,
+                 basis="일터 위치", description=firms_of + f"종사자 가운데 제조업 사업체에서 일하는 비율. 종사자 {MIN_WORKERS}명 미만인 동은 값을 내지 않는다.", **common),
+        ]
+    for s in specs:
+        if "den" in s:
+            s["den"] = np.asarray(s["den"], float)
+
     emd_vals, new = {}, []
     lc = [k for k, o in zip(world["county"], world["owner"]) if o >= 0]
     for s in specs:
@@ -448,6 +503,26 @@ def main():
         new.append({"id": s["id"], "group": "local", **{k: x for k, x in s.items() if k != "id"}, "higher_is": "neutral",
                     "level": "emd", "agg": "ratio", "domain": domain(v, nd, positive=s["scale"] == "log"),
                     "by_county": cl, "by_sido": as_list(grouped(num, den, ksido, len(sido_i), mul, floor), nd),
+                    "coverage": rnd(sum(cl[k] is not None for k in lc) / len(lc), 4)})
+    if sg is not None:
+        def top_of(key, size):
+            known, total, hidden = np.zeros((size, 19)), np.zeros(size), np.zeros(size, bool)
+            for i in range(n):
+                if np.isfinite(sg["emp_total"][i]):
+                    known[key[i]] += np.nan_to_num(sg["emp"][i])
+                    total[key[i]] += sg["emp_total"][i]
+                    hidden[key[i]] |= np.isnan(sg["emp"][i]).any()
+            return as_list(sgisdong.top_industry(known, total, hidden), 0)
+
+        ints_ = lambda v: [None if x is None else int(x) for x in v]  # noqa: E731
+        cl = ints_(top_of(ksgg, len(sgg_i)))
+        emd_vals["local_industry"] = ints_(as_list(sgisdong.top_industry(sg["emp"], sg["emp_total"]), 0))
+        new.append({"id": "local_industry", "group": "local", "name": "최대 산업(종사자)", "unit": "", "format": "cat", "scale": "category",
+                    "ramp": sgisdong.COLORS, "categories": sgisdong.INDUSTRIES, "basis": "일터 위치", "vintage": sgisdong.YEAR,
+                    "source": f"국가데이터처 SGIS 행정구역 통계 ({sgisdong.YEAR})", "units_note": moved_note, "higher_is": "neutral",
+                    "description": firms_of + "종사자가 가장 많은 산업 대분류. 비공개 산업이 1위일 수 있으면 자료 없음.",
+                    "level": "emd", "agg": "ratio", "agg_text": "종사자 합이 가장 큰 산업", "domain": [0, len(sgisdong.INDUSTRIES) - 1],
+                    "by_county": cl, "by_sido": ints_(top_of(ksido, len(sido_i))),
                     "coverage": rnd(sum(cl[k] is not None for k in lc) / len(lc), 4)})
     # 이미 있던 읍면동 렌즈 셋: 시도·시군구 값을 정확히(분자 합 ÷ 분모 합) 싣고, 읍면동 값은 dongs.json 에
     for lid, num, den, mul, floor, nd, how in (("density", pop, area, 1, 0, 0, "인구 합 ÷ 행정동 경계 넓이 합"), ("over65", old, pop, 100, 0, 1, "65세 이상 합 ÷ 인구 합"),
@@ -498,6 +573,16 @@ def main():
         ],
     }
     out["med"] = np.column_stack([med[k] for k in out["med_keys"]]).tolist()
+    if sg is not None:
+        whole = lambda v: [None if x != x else int(round(x)) for x in v.tolist()]  # noqa: E731
+        out["vintages"]["census"] = sgisdong.YEAR
+        out["census"] = {
+            "industries": sgisdong.INDUSTRIES, "house_kinds": ["다세대", "단독주택", "아파트", "연립주택", "영업용 건물 내"],
+            "hh": whole(sg["hh_total"]), "house": whole(sg["kind_total"]), "biz": whole(sg["biz_total"]), "emp": whole(sg["emp_total"]),
+            "kinds": [whole(r) for r in sg["kind"]], "ind": [whole(r) for r in sg["emp"]], "est": sg["est"].astype(int).tolist(),
+        }
+        out["notes"].append(f"가구·주택·사업체·종사자는 국가데이터처 SGIS 행정구역 통계({sgisdong.YEAR}, {sgisdong.BOUNDARY})를 위치로 옮겼다. "
+                            f"경계가 바뀌어 인구 비율로 나눈 추정인 동 {int(sg['est'].sum())}개. 비공개 값은 합계에서 남는 몫이 1% 이하일 때만 0으로 본다.")
     d = check_output(os.path.join(SITE_DATA, "local"))
     os.makedirs(d, exist_ok=True)
     a = save_json(os.path.join(d, "dongs.json"), out)

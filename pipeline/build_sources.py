@@ -361,6 +361,43 @@ LENS_ATTR = {
 SRTM_PAGE = ("layers4", "terrain.html")
 
 
+# SGIS 1 km 격자 인구 (data/raw/sgis/manifest.json, 읽기만): 읍면동 인구를 칸에 나눌 때의 가중치. 없으면 빈 목록.
+# 이용허락은 같은 통계를 파일로 올린 공공데이터포털 15141768 쪽의 '이용허락범위' 표시다.
+GRID_LENSES = ("density", "over65", "extinction", "under15", "age", "sex_ratio")
+# SGIS 행정구역 통계로 만든 읍면동 렌즈 (build_local.census). 원자료가 없는 빌드에는 렌즈도 출처도 없다
+SGIS_ADMIN = "sgis_admin_2024"
+SGIS_LENSES = {k: [SGIS_ADMIN, "boundary_admdong"] for k in ("local_hh1", "local_hhsize", "local_apt", "local_detached", "local_oldhouse",
+                                                             "local_smallhouse", "local_biz", "local_mfg", "local_industry")}
+SGIS_LENSES["local_jobs"] = [SGIS_ADMIN, "boundary_admdong", "jumin_age5_emd"]
+
+
+def sgis_sources():
+    path = raw("sgis", "manifest.json")
+    if not os.path.exists(path):
+        return []
+    out = []
+    for k, e in sorted(load_json(path).items()):
+        out.append({"key": k, "title": e["title"], "publisher": e["publisher"], "vintage": e["vintage"], "url": e["url"],
+                    "file": e["file"], "sha256": e["sha256"], "bytes": e["bytes"], "retrieved": e["retrieved"], "group": "인구",
+                    "used_in": e.get("used_in", "읍면동 인구를 칸에 나눌 때의 가중치 (칸 인구·인구밀도·연령·소멸위험 칸 값)"),
+                    "license": e["license"], "license_note": e["license_note"], **sgis_basis(e)})
+    return out
+
+
+def sgis_basis(e):
+    return {"license_url": e["license_url"], "license_basis": "dataset_page", "license_checked": e["license_checked"],
+            "license_from": "자료 쪽에서 확인"}
+
+
+def sgis_licenses(out):
+    """apply_licenses 는 licenses.csv 에 없는 출처의 근거 주소를 비우므로 다시 적는다 (local_licenses 와 같은 까닭)."""
+    path = raw("sgis", "manifest.json")
+    m = load_json(path) if os.path.exists(path) else {}
+    for x in out:
+        if x["key"] in m and x.get("license_from") != "licenses.csv":
+            x.update(sgis_basis(m[x["key"]]))
+
+
 def srtm_notice():
     """data/raw/layers4/terrain.html (ERDDAP 자료 정보 쪽, 신뢰하지 않는 입력) 의 NC_GLOBAL license 값 -> 문단 목록.
     표의 '<td>license</td><td>String</td><td>값</td>' 한 칸만 읽고, <br> 로 나뉜 줄을 빈 줄 기준 문단으로 묶는다. 글은 바꾸지 않는다(HTML 개체만 푼다)."""
@@ -568,7 +605,11 @@ def attribution(out, lens_ids=None):
         # ODbL 은 저작자 표시에 © 를 붙여 적는다 (OpenStreetMap 저작권 안내)
         if x["license_short"] == "ODbL 1.0":
             x["attribution_name"] = "© " + str(x.get("publisher"))
-    return {"base": resolve_keys(BASE_ATTR, out), "lenses": {k: resolve_keys(v, out) for k, v in LENS_ATTR.items() if lens_ids is None or k in lens_ids},
+    grid = [x["key"] for x in out if x["key"].startswith("sgis_grid_")]
+    lenses = {k: resolve_keys(v, out) + (grid if k in GRID_LENSES else [])
+              for k, v in {**LENS_ATTR, **(SGIS_LENSES if any(x["key"] == SGIS_ADMIN for x in out) else {})}.items()
+              if lens_ids is None or k in lens_ids}
+    return {"base": resolve_keys(BASE_ATTR, out), "lenses": lenses,
             "full_list": "연감 › 출처 (data/sources.json)",
             "rule": ("공유 그림의 출처 줄은 그린 것에 맞춰 이 key 들의 기관·이용허락(sources.json)으로 만든다: 지도 바탕(행정경계·표고·토지피복·호수·갯벌·강·국경)은 늘, "
                      "렌즈를 켜면 그 렌즈의 원자료, 켜진 지도 층은 층 종류의 출처. 같은 이용허락끼리 기관을 묶어 적는다.")}
@@ -875,6 +916,7 @@ def main():
                     "file": e.get("file"), "sha256": e.get("sha256"), "bytes": e.get("bytes"),
                     "retrieved": e.get("retrieved"), "group": grp, "used_in": use})
     out += local_sources(m)
+    out += sgis_sources()
     pm = load_json(raw("population", "manifest.json"))
     for k, e in sorted(pm.items()):
         use = next((v for p, v in POP_USE.items() if k.startswith(p)), None)
@@ -958,6 +1000,7 @@ def main():
         raise ValueError(f"어느 판에서도 쓰지 않는 출처가 목록에 들어옴: {never}")
     lic_note = apply_licenses(out)
     local_licenses(out)
+    sgis_licenses(out)
     for x in out:
         if x.get("license_page"):
             # 이용허락: 같이 저장한 공공데이터포털 자료 쪽의 '이용허락범위' 표시 (build_sources.portal_license 가 읽음)

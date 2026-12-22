@@ -52,7 +52,7 @@
 
 [![korea-stat 판에 1인 세대 렌즈를 켜고 읍면동까지 확대한 서울](assets/classic-dong.jpg)](https://bhjo0930.github.io/korea-stat/#v=2312,1701,2.4&lens=local_single)
 
-크게 확대하면 읍면동 3,559곳의 경계와 이름이 나옵니다. 읍면동을 누르면 인구, 나이, 세대, 가게, 의료기관, 학교 수를 시군구·시도 값과 견주어 봅니다. 읍면동 값이 있는 렌즈는 12개(인구밀도, 고령 인구, 소멸위험지수와 '동네' 묶음 9개)이고, 시군구까지만 공표된 렌즈는 시군구 값을 그대로 칠하고 범례에 적습니다.
+크게 확대하면 읍면동 3,559곳의 경계와 이름이 나옵니다. 읍면동을 누르면 인구, 나이, 세대, 가게, 의료기관, 학교, 주택, 일자리를 보고 시군구·시도 값과 견주어 봅니다. 읍면동 값이 있는 렌즈는 22개(인구밀도, 고령 인구, 소멸위험지수와 '동네' 묶음 19개)이고, 시군구까지만 공표된 렌즈는 시군구 값을 그대로 칠하고 범례에 적습니다.
 
 지형에는 표고와 하천 자료로 계산한 산줄기(분수계)를 함께 그립니다. 산맥 이름은 붙이지 않았습니다. 화면 낭독기나 글쇠로 쓰는 사람을 위해 지도 내용을 글로 읽는 도시 목록이 있습니다(첫 Tab 의 "도시 목록으로 건너뛰기").
 
@@ -91,7 +91,7 @@ python pipeline/build_all.py --profile public   # 이 저장소와 GitHub Pages�
 python pipeline/build_all.py --profile full     # 내부 열람용 전체판
 ```
 
-공개판은 `site/`에, 기본 전체판은 Git에서 제외하는 `site-internal/`에 만듭니다. 개별 빌드 단계는 `KOREA_STAT_PROFILE` 환경 변수로 판을 선택합니다. 읍면동 자료(`site/data/local/`)는 나머지 원자료 없이 `build_local.py`만으로 다시 만들 수 있고, 쓰는 원자료는 모두 로그인과 인증키 없이 받습니다. `--skip-world`를 처음 사용하기 전에 원하는 판을 전체 빌드해 `data/build/profiles/`에 중간 산출물을 만듭니다.
+공개판은 `site/`에, 기본 전체판은 Git에서 제외하는 `site-internal/`에 만듭니다. 개별 빌드 단계는 `KOREA_STAT_PROFILE` 환경 변수로 판을 선택합니다. 읍면동 자료(`site/data/local/`)는 나머지 원자료 없이 `build_local.py`만으로 다시 만들 수 있고, 쓰는 원자료는 SGIS 격자 인구를 빼면 모두 로그인과 인증키 없이 받습니다. 가구·주택·사업체·종사자는 [SGIS 행정구역 통계](https://www.data.go.kr/data/15129688/fileData.do) 압축 파일을 `data/raw/sgis/admin/sgis_admin_15129688.zip`에 두면 들어갑니다(격자 인구도 있어야 합니다). 읍면동 인구를 칸에 나눌 때는 SGIS 1 km 격자 인구(2024)를 가중치로 씁니다. 이 파일만 [SGIS 자료신청](https://sgis.mods.go.kr/view/pss/requestData)(로그인 필요)으로 받아 `data/raw/sgis/stat_pop_2024_1k.zip`과 같은 폴더의 `manifest.json`에 둡니다. 없으면 칸에 고르게 나눕니다. `--skip-world`를 처음 사용하기 전에 원하는 판을 전체 빌드해 `data/build/profiles/`에 중간 산출물을 만듭니다.
 
 공개판은 이용조건 때문에 아파트 실거래가(매매·전세 렌즈), 가행 광산, 한우 사육 마릿수를 뺍니다. 빼는 자료와 까닭은 `pipeline/lib/profile.py`에 있고, 출처 페이지와 연감에도 나옵니다. `pipeline/validate.py`가 숫자와 규칙을 검사합니다. Pages는 업로드 전에 `python pipeline/verify_public.py site`로 공개판 기록과 내부용 산출물 유무를 확인합니다.
 
