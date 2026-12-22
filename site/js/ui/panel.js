@@ -534,6 +534,10 @@ function retiredBlock(a, c) {
 }
 
 // ---------- 7b: 전국 기준 대비 · 순위 막대 · 산출 띠 · 특성 표시 · 닮은 도시 근거 ----------
+// 읍면동 자료의 기준 문장(dongs.json notes)을 붙일 자리: 문장 첫머리 -> 값 열쇠(data-k). 맞는 첫머리가 없으면 마지막 제목에 붙는다
+const DONG_NOTE_AT = [['행정동', 'dong-area'], ['인구는', 'dong-pop'], ['가게는', 'dong-shop'], ['의료기관', 'dong-med'], ['정류장', 'dong-stop'],
+  ['좌표가', 'dong-school'], ['가구·주택', 'dong-house dong-jobs']];
+
 // 말풍선 내용 등록기: 패널을 열 때마다 새로 만든다. 단추의 data-pop 열쇠로 #fnpop 에 띄운다 (기준과 주의 서랍에 넣지 않는 설명)
 function popReg() {
   const m = new Map();
@@ -1003,30 +1007,30 @@ export class Panel {
     const hid = (vals) => { const m = vals.filter((v) => v == null).length; return m ? `<p class="note">비공개 항목 ${m}개는 뺐습니다. 비율은 공개된 항목 안에서의 몫입니다.</p>` : ''; };
     const nn = (v) => (v == null ? '<span class="na">자료 없음</span>' : num(v));
     const census = C ? `
-      <h4>주택 <small>${esc(V.census)} 인구주택총조사${C.est[d] ? ' · 경계가 달라 추정' : ''}</small></h4>
+      <h4 data-k="dong-house">주택 <small>${esc(V.census)} 인구주택총조사${C.est[d] ? ' · 경계가 달라 추정' : ''}</small></h4>
       <div class="kv">${kv('가구', nn(C.hh[d]))}${kv('주택', nn(C.house[d]))}</div>${hbars(known(C.house_kinds, C.kinds[d]))}${hid(C.kinds[d])}
-      <h4>일자리 <small>${esc(V.census)} 전국사업체조사${C.est[d] ? ' · 경계가 달라 추정' : ''}</small></h4>
+      <h4 data-k="dong-jobs">일자리 <small>${esc(V.census)} 전국사업체조사${C.est[d] ? ' · 경계가 달라 추정' : ''}</small></h4>
       <div class="kv">${kv('사업체', nn(C.biz[d]))}${kv('종사자', nn(C.emp[d]))}</div>${hbars(known(C.industries, C.ind[d]).sort((x, y) => y[1] - x[1]))}${hid(C.ind[d])}` : '';
     this.open(`
       <header style="--c:${esc(STATE_COLORS[st.code])}">
         <div class="badges"><span>${ico('pin')}읍면동</span></div>
         <h2>${esc(D.name[d])}</h2>
         <p class="sub"><a data-state="${esc(st.code)}">${esc(st.name)}</a> · ${city ? `<a data-city="${esc(city.id)}">${esc(ct.name)}</a>` : esc(ct.name)}</p>
-        <div class="bignum"><b>${num(pop)}</b>명 <span class="chg"><small>${esc(V.pop)} 주민등록</small></span></div>
+        <div class="bignum"><b>${num(pop)}</b>명 <span class="chg" data-k="dong-pop"><small>${esc(V.pop)} 주민등록</small></span></div>
       </header>
       <div class="kv">
-        ${kv('넓이', `${esc(D.area[d].toLocaleString('ko-KR'))} <small>km²</small>`)}${kv('평균 나이(추정)', D.mean_age[d] == null ? '–' : `${esc(D.mean_age[d])}<small>세</small>`)}${kv('세대', num(D.hh[d]))}
+        ${kv('<span data-k="dong-area">넓이</span>', `${esc(D.area[d].toLocaleString('ko-KR'))} <small>km²</small>`)}${kv('평균 나이(추정)', D.mean_age[d] == null ? '–' : `${esc(D.mean_age[d])}<small>세</small>`)}${kv('세대', num(D.hh[d]))}
         ${kv('0–14세', pct(ratio(D.kid[d], pop)))}${kv('65세 이상', pct(ratio(D.old[d], pop)))}${kv('1인 세대', num(D.hh1[d]))}
       </div>
       <h4>견주어 보기 <small>지표를 누르면 지도에 칠한다</small></h4>
       <table class="tbl dcmp"><thead><tr><th>지표</th><th>이 동</th><th>${esc(ct.name)}</th><th>${esc(st.short || st.name)}</th></tr></thead><tbody>${rows}</tbody></table>
       <h4>나이 <small>10세 단위</small></h4>${bars(D.decade_labels, D.decades[d], '명')}
-      <h4>가게 <small>${num(nShop)}곳 · ${esc(V.shop)}</small></h4>${nShop ? bars(order.map((k) => D.shop_kinds[k]), order.map((k) => D.shops[d][k]), '') : '<p class="dim">실린 가게가 없습니다.</p>'}
-      <div class="kv">${kv('카페', num(D.cafe[d]))}${kv('편의점', num(D.conv[d]))}${kv('버스정류장', D.stop[d] == null ? '<span class="na">자료 없음</span>' : num(D.stop[d]))}</div>
-      <h4>의료기관 <small>${esc(V.med)}</small></h4><div class="kv">${D.med_labels.map((t, k) => kv(esc(t), num(D.med[d][k]))).join('')}</div>
-      <h4>학교 <small>${esc(V.school)}</small></h4><div class="kv">${D.school_labels.map((t, k) => kv(esc(t), num(D.school[d][k]))).join('')}</div>${census}
+      <h4 data-k="dong-shop">가게 <small>${num(nShop)}곳 · ${esc(V.shop)}</small></h4>${nShop ? bars(order.map((k) => D.shop_kinds[k]), order.map((k) => D.shops[d][k]), '') : '<p class="dim">실린 가게가 없습니다.</p>'}
+      <div class="kv">${kv('카페', num(D.cafe[d]))}${kv('편의점', num(D.conv[d]))}${kv('<span data-k="dong-stop">버스정류장</span>', D.stop[d] == null ? '<span class="na">자료 없음</span>' : num(D.stop[d]))}</div>
+      <h4 data-k="dong-med">의료기관 <small>${esc(V.med)}</small></h4><div class="kv">${D.med_labels.map((t, k) => kv(esc(t), num(D.med[d][k]))).join('')}</div>
+      <h4 data-k="dong-school">학교 <small>${esc(V.school)}</small></h4><div class="kv">${D.school_labels.map((t, k) => kv(esc(t), num(D.school[d][k]))).join('')}</div>${census}
       <h4>${esc(ct.name)}의 읍면동 <small>인구순 · 누르면 이동</small></h4>${this.dongList(D.siblings(d), d)}
-      ${D.notes.map((t) => `<p class="note">${esc(t)}</p>`).join('')}`, 'dong');
+      ${D.notes.map((t) => `<p class="note" data-for="${(DONG_NOTE_AT.find(([head]) => t.startsWith(head)) || ['', ''])[1]}">${esc(t)}</p>`).join('')}`, 'dong');
   }
 
   cityList(s, key) {
