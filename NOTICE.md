@@ -8,8 +8,8 @@
 - 이 사이트의 숫자와 위치는 정부·공공기관 등 69개 기관·출처가 공개한 자료 212건(통계표·지도 파일·법령)에서 왔다. 숫자를 손으로 넣지 않았고, 손으로 옮긴 표 4개(이름·코드 대응 등)는 '수작업'으로 표시했다.
 - 개인·비상업 목적으로 공개한다. 자료마다 이용조건이 달라, 상업적으로 쓰려면 출처별 조건을 직접 확인해야 한다.
 - 이 사이트는 정부·공공기관과 관계가 없다. 통계의 가공·표현에 대한 책임은 제작자에게 있다.
-- 기준: 인구 2026-09 주민등록, 자료 수집 2026-11-26–2026-12-22, 이용허락 확인 2026-12-22, 출처 목록 빌드 2026-12-22.
-- 이용조건에 제한이 있는 자료 6건, 이용허락을 확인하지 못한 자료 34건 — 아래에 따로 적었다.
+- 기준: 인구 2026-09 주민등록, 자료 수집 2026-11-26–2026-12-23, 이용허락 확인 2026-12-23, 출처 목록 빌드 2026-12-23.
+- 이용조건에 제한이 있는 자료 6건, 이용허락을 확인하지 못한 자료 35건 — 아래에 따로 적었다.
 
 ## 이 판: 공개판 (`public`)
 
@@ -73,9 +73,9 @@ THE global bathymetry PROVIDED HEREIN IS ON AN "AS IS" BASIS, AND THE UNIVERSITY
 
 | 이용허락 (짧은 표기) | 건수 |
 |---|---:|
-| KOSIS 이용조건 | 95 |
+| KOSIS 이용조건 | 94 |
 | 이용허락범위 제한 없음 | 55 |
-| 이용허락 미확인 | 34 |
+| 이용허락 미확인 | 35 |
 | CC BY 4.0 | 7 |
 | 공공누리 제1유형 | 5 |
 | 보호받지 못하는 저작물 | 4 |
@@ -103,7 +103,7 @@ THE global bathymetry PROVIDED HEREIN IS ON AN "AS IS" BASIS, AND THE UNIVERSITY
 
 ## 이용허락 미확인
 
-34건. 이용허락 문구를 확인하지 못했다. 쓰기 전에 제공기관에 확인해야 한다.
+35건. 이용허락 문구를 확인하지 못했다. 쓰기 전에 제공기관에 확인해야 한다.
 
 - 충청북도 「2019년 기준 충청북도 사업체조사 통계표」 (`chungbuk-business-2019`) — 사이트 정책은 자료별 공공누리 표시를 요구하나 해당 자료의 표시를 확인하지 못함. — 실린 필드: 도시 종사자 합계·제조업 (`cities.json` `[*].workers`); 도시 산업 대분류 종사자 (`cities.json` `[*].jobs`)
 - 충청북도 「2024년 기준 충청북도 사업체조사 통계표」 (`chungbuk-business-2024`) — 사이트 정책은 자료별 공공누리 표시를 요구하나 해당 자료의 표시를 확인하지 못함. — 실린 필드: 도시 종사자 합계·제조업 (`cities.json` `[*].workers`); 도시 산업 대분류 종사자 (`cities.json` `[*].jobs`)
@@ -121,6 +121,7 @@ THE global bathymetry PROVIDED HEREIN IS ON AN "AS IS" BASIS, AND THE UNIVERSITY
 - 한국전력거래소 「발전기 현황」 (`epsis-generators`) — 포털 발전설비 등록건의 메뉴 ID와 내려받은 표의 ID가 다름. — 실린 필드: 층 'nuclear' 5개 (`resources.json` `items[kind=nuclear]`); 층 'power_coal' 14개 (`resources.json` `items[kind=power_coal]`); 층 'power_gas' 36개 (`resources.json` `items[kind=power_gas]`); 층 'power_hydro' 13개 (`resources.json` `items[kind=power_hydro]`); 층 'power_oil' 규칙·출처 (`resources.json` `kinds.power_oil`); 층 'power_solar' 14개 (`resources.json` `items[kind=power_solar]`); 층 'power_sums' 규칙·출처 (`resources.json` `kinds.power_sums`); 층 'power_wind' 8개 (`resources.json` `items[kind=power_wind]`)
 - 산림청 「임산물 지리적표시 등록 현황」 (`forest-gi`) — 사이트 정책은 자료별 공공누리 표시를 요구하나 해당 자료의 표시를 확인하지 못함. — 실린 필드: 층 'gi' 56개 (`resources.json` `items[kind=gi]`)
 - 국립공원공단 「2026 국립공원기본통계 수정 공표」 (`knps-statistics`) — 사이트 정책은 자료별 공공누리 표시를 요구하나 해당 자료의 표시를 확인하지 못함. — 수집 기록의 값: 공공누리 제1유형 — 실린 필드: 층 'national_park' 규칙·출처 (`wonders.json` `kinds.national_park`); 국립공원 탐방객 (`wonders.json` `parks`)
+- 행정안전부 「2025 지방자치단체 외국인주민 현황 통계표 ('25.11.1. 기준)」 (`mois-foreign-residents-2025`) — 게시 파일에 공공누리 표시가 없다. 행정안전부 누리집 저작권정책은 공공누리가 붙지 않은 자료는 담당자와 사전에 협의한 뒤 이용하라고 한다. KOSIS 에는 2025년 값이 아직 없다.
 - 행정안전부 지방재정365 「재정자립도[당초] 시도별 현황」 (`lofin-fiscal-2026`) — 지방재정365 이용정책 본문이 응답에 없음. 포털의 API 조건을 웹 조회표에 적용할 수 있는지 미확인. — 실린 필드: 렌즈 '재정자립도' (`lenses.json` `lenses[id=fiscal]`); 전국 공식값 (`nation.json` `nation.official`); 시도 공식값 (`states.json` `[*].official`)
 - 해양수산부 「2025년 전국 항만 물동량 발표」 (`mof-ports-2025`) — 사이트 정책은 자료별 공공누리 표시를 요구하나 해당 자료의 표시를 확인하지 못함. — 실린 필드: 층 'trade_port' 규칙·출처 (`infrastructure.json` `kinds.trade_port`); 무역항 컨테이너 발표값 (`infrastructure.json` `items`)
 - 행정안전부 「2026년 지방자치단체 행정구역 및 인구 현황」 (`municipalities-2025`) — 사이트 정책은 자료별 공공누리 표시를 요구하나 해당 자료의 표시를 확인하지 못함. — 실린 필드: 시군구청 소재지 (`cities.json` `[*].offices`); 시도청 소재지 (`states.json` `[*].offices`)
@@ -146,7 +147,7 @@ THE global bathymetry PROVIDED HEREIN IS ON AN "AS IS" BASIS, AND THE UNIVERSITY
 
 ```text
 korea-stat — 공공 통계로 그린 대한민국 지도 (개인·비상업 목적 공개, 정부·공공기관과 관계 없음)
-자료: 국가데이터처, 행정안전부, 국가유산청, 제주특별자치도, ESA WorldCover Consortium, 인천광역시 등 69개 기관·출처의 공개 자료 212건을 가공 (인구 기준 2026-09, 빌드 2026-12-22)
+자료: 국가데이터처, 행정안전부, 국가유산청, 제주특별자치도, ESA WorldCover Consortium, 인천광역시 등 69개 기관·출처의 공개 자료 212건을 가공 (인구 기준 2026-09, 빌드 2026-12-23)
 행정안전부·통계청 자료 기반, vuski/admdongkor 정리본 — 행정동 경계 (ver20261001) (CC BY 4.0)
 Scripps / NOAA ERDDAP — SRTM30+ 표고·수심 (30 arc-sec, 약 0.9 km) (교육·연구·비영리 이용 조건)
 © OpenStreetMap contributors / Geofabrik — OpenStreetMap South Korea extract (ODbL 1.0)
@@ -156,7 +157,7 @@ ESA WorldCover Consortium — ESA WorldCover 타일 6장 (CC BY 4.0)
 
 이용허락별 기관 (출처 표기 줄):
 
-- KOSIS 이용조건: 국가데이터처 · 국세청 · 서울특별시 · 부산광역시 · 대구광역시 · 인천광역시 · 광주광역시 · 대전광역시 · 울산광역시 · 경기도 · 강원특별자치도 · 충청북도 · 충청남도 · 전북특별자치도 · 전라남도 · 경상북도 · 경상남도 · 제주특별자치도 · 행정안전부 · 질병관리청
+- KOSIS 이용조건: 국가데이터처 · 국세청 · 서울특별시 · 부산광역시 · 대구광역시 · 인천광역시 · 광주광역시 · 대전광역시 · 울산광역시 · 경기도 · 강원특별자치도 · 충청북도 · 충청남도 · 전북특별자치도 · 전라남도 · 경상북도 · 경상남도 · 제주특별자치도 · 질병관리청
 - 이용허락범위 제한 없음: 행정안전부 · 소상공인시장진흥공단 · 국토교통부 · 한국교육시설안전원 · 국립공원공단 · 국가유산청 · 원자력안전위원회 · 한국수자원공사 · 한국산업단지공단 · 해양수산부 · 한국광해광업공단 · 국가철도공단 · 국가데이터처 · 인천광역시 · 충청북도 · 국토교통부 항공정보포털 · 한국공항공사 · 국가과학기술연구회 · 기후에너지환경부 국립환경과학원 · 부산항만공사 · 국립수산물품질관리원 · 국토교통부 국가교통정보센터 · 국립농산물품질관리원 · 국가물류통합정보센터 (국가교통DB) · 국가보훈부
 - 이용허락 미확인: 충청북도 · 제주특별자치도 · 전북특별자치도 · 전라남도 · 세종특별자치시 · 서울특별시 · 국세청 · 국립환경과학원 · 한국환경공단 에어코리아 · 행정안전부 · 한국전력거래소 · 산림청 · 국립공원공단 · 행정안전부 지방재정365 · 해양수산부 · 해양수산부 국가물류통합정보센터 · 국가수자원관리종합정보시스템(WAMIS) · 충청남도 · 국가수자원관리종합정보시스템 · 고려대학교 · 광주과학기술원 · 대구경북과학기술원 등 · 국가유산청 · 국가데이터처 가축동향조사 (축산유통 통계누리) · 수작업 · 수작업 (지방자치법 제198조 지정 현황) · 수작업 (pipeline/lib/address.py) · 수작업 (pipeline/lib/crosswalk.py) · 공공데이터포털
 - CC BY 4.0: 행정안전부·통계청 자료 기반, vuski/admdongkor 정리본 · ESA WorldCover Consortium
@@ -195,7 +196,7 @@ ESA WorldCover Consortium — ESA WorldCover 타일 6장 (CC BY 4.0)
 
 | 글꼴 | 쓰임 | 만든 이 | 이용허락 | 이용허락 파일 | 실린 파일 |
 |---|---|---|---|---|---|
-| Hahmlet (함렛) | 지도·출처·수업안 페이지 제목 | The Hahmlet Project Authors — 함민주(한글), Mark Frömberg(라틴) / Hypertype | SIL Open Font License 1.1 | `site/fonts/Hahmlet-OFL.txt` | `site/fonts/Hahmlet-VF.subset.woff2` |
+| Hahmlet (함렛) | 지도·출처·수업안 페이지 제목, 지도의 시도 이름 | The Hahmlet Project Authors — 함민주(한글), Mark Frömberg(라틴) / Hypertype | SIL Open Font License 1.1 | `site/fonts/Hahmlet-OFL.txt` | `site/fonts/Hahmlet-VF.subset.woff2` |
 | Pretendard Variable 1.309 의 수정본 (내부 이름 Yeojido Sans) | 지도·출처·수업안 페이지 본문 · 표 · 단추 | 길형진 (Kil Hyung-jin). 바탕: Inter (The Inter Project Authors), Source Han Sans (Adobe), M PLUS 1 (The M+ FONTS Project Authors) | SIL Open Font License 1.1 (예약 글꼴 이름: Pretendard, Source, Inter, M PLUS 1) | `site/fonts/YeojidoSans-Pretendard-OFL.txt` | `site/fonts/YeojidoSans-VF.subset.woff2` |
 
 ## 그 밖의 표기

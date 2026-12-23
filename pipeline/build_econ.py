@@ -815,7 +815,7 @@ def main():
     withr = ec.unit_map([r for r in rrows if r["indicator"] == "population_with_religion"], True)
     cen = ec.unit_map([r for r in rrows if r["indicator"] == "census_population"], True)
     add("religion", "faith", "종교 인구", "🙏", "%", "pct1", "linear", SEQ_PURP, "neutral", "거주지", ry,
-        "국가데이터처 인구주택총조사 (2015, 10년 주기)", "종교가 있다고 답한 인구 비율.", ratio_map(withr, cen))
+        f"국가데이터처 인구주택총조사 ({ry}, 10년 주기)", "종교가 있다고 답한 인구 비율.", ratio_map(withr, cen))
     rel_names = sorted({r["industry"] for r in rrows if r["indicator"] == "religion_population"})
     relm = {n: ec.unit_map([r for r in rrows if r["indicator"] == "religion_population" and r["industry"] == n], True)
             for n in rel_names}
@@ -832,7 +832,7 @@ def main():
     rel_colors = {"불교": "#e0a030", "기독교(개신교)": "#3f6fb5", "기독교(천주교)": "#8e44ad", "유교": "#6d8b3a",
                   "원불교": "#d35454", "천도교": "#16a085", "대순진리회": "#c0392b", "대종교": "#7f8c8d", "기타": "#95a5a6"}
     add("religion_top", "faith", "최대 종교", "⛩️", "", "cat", "category", [rel_colors.get(n, "#999") for n in rel_names],
-        "neutral", "거주지", ry, "국가데이터처 인구주택총조사 (2015)",
+        "neutral", "거주지", ry, f"국가데이터처 인구주택총조사 ({ry})",
         "신자가 가장 많은 종교. 비공개 칸이 1위일 가능성이 남으면 자료 없음.", rtop, nd=0, categories=rel_names,
         domain=[0, len(rel_names) - 1])
 
