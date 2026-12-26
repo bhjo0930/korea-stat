@@ -18,6 +18,8 @@ const RELIEF = ['평지', '구릉', '산', '고봉'];
 export const COVER_KO = { forest: '숲', crop: '농경지', built: '시가지', grass: '초지', wetland: '습지', bare: '나지', water: '수면',
   broadleaf: '활엽수림', conifer: '침엽수림', mixed: '혼효림', paddy: '논', field: '밭', orchard: '과수원', greenhouse: '시설재배지', unclassified: '미분류' };
 
+export const waterName = (w, i) => (w.water[i] === 1 ? '먼바다' : w.water[i] === 3 ? '호수' : w.water[i] === 4 ? '갯벌' : '연안');
+
 export class Tooltip {
   constructor(app) {
     this.app = app;
@@ -160,8 +162,7 @@ export class Tooltip {
       lines.push(`<b>외국 땅</b> <span class="dim">(통계 없음)</span>`);
       lines.push(`${elev != null ? `표고 ${elev} m` : '표고 자료 없음'} · ${RELIEF[w.relief[i]]}`);
     } else {
-      const kind = w.water[i] === 1 ? '먼바다' : w.water[i] === 3 ? '호수' : w.water[i] === 4 ? '갯벌' : '연안';
-      lines.push(`<b>${kind}</b>`);
+      lines.push(`<b>${waterName(w, i)}</b>`);
       lines.push(elev != null ? `평균 수심 ${Math.max(0, -elev).toLocaleString('ko-KR')} m` : '수심 자료 없음 (SRTM30+ 범위 밖)');
       const td = a.terrain ? a.terrain.tidal[i] : 0;
       if (td > 0) lines.push(`칸 넓이 중 갯벌 ${Math.round(td * 100)}% <span class="dim">(해양수산부 ${esc(w.tidal.year)}년 제작)</span>`);

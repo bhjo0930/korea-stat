@@ -133,6 +133,11 @@ def csp_check(br):
                 const cv = await app.share.render(); const b = await new Promise((r) => cv.toBlob(r));
                 app.share.openPreview(URL.createObjectURL(b), 'a', cv); await new Promise((r) => setTimeout(r, 400));
                 const w = app.share.pv.querySelector('img').naturalWidth; app.share.closePreview(); return w > 0; }""")
+        if path.startswith("index") and up:  # 구글 지도 창(frame-src)이 정책에 걸리지 않고 열리는지. 구글에는 접속하지 않는다
+            pg.route("https://www.google.com/**", lambda r: r.fulfill(status=200, content_type="text/html", body="ok"))
+            pg.mouse.click(700, 450, button="right")
+            pg.wait_for_timeout(500)
+            up = pg.evaluate("app.gmap.isOpen()") and any(f.url.startswith("https://www.google.com/maps/embed") for f in pg.frames)
         v = pg.evaluate("[...new Set(__v)]")
         ran = pg.evaluate("""async () => { window.__ran = 0; const d = document.createElement('div'); d.innerHTML = '<img src=x onerror="window.__ran++">';
             document.body.append(d); await new Promise((r) => setTimeout(r, 400)); return window.__ran; }""")

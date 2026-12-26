@@ -1117,6 +1117,108 @@ def r3_suite(br_obj, url, br):
     ctx.close()
 
 
+# ---------------------------------------------------------------- 구글 지도 창
+def gmap_suite(br_obj, url, br):
+    """오른쪽 단추·길게 누르기·G 로 여는 구글 지도 창. 구글에는 접속하지 않고(가짜 응답) 창의 동작과 보내는 주소만 본다"""
+    asked = []
+
+    def fake(route):
+        asked.append(route.request)
+        route.fulfill(status=200, content_type="text/html", body="<!doctype html><title>g</title>")
+
+    ST = """() => { const g = app.gmap, f = g.el.querySelector('iframe'), b = g.el.getBoundingClientRect();
+      if (!g.isOpen()) return {open: false, cell: g.cell, frames: document.querySelectorAll('iframe').length};
+      const m = f.src.match(/!1d([\\d.]+)!2d([\\d.]+)!3d([\\d.]+).*!2i(\\d+)!4f([\\d.]+)/).slice(1).map(Number), k = new DOMMatrix(getComputedStyle(f).transform).a;
+      const mpp = 2 * m[0] * Math.tan(m[4] / 2 * Math.PI / 180) / m[3] / k, z = Math.log2(156543.034 * Math.cos(m[2] * Math.PI / 180) * m[3] / (2 * m[0] * Math.tan(m[4] / 2 * Math.PI / 180)));
+      const [x, y] = app.cam.toScreen(app.grid.cx[g.cell], app.grid.cy[g.cell]), r = app.grid.W / 2 * app.cam.scale;
+      return {open: true, cell: g.cell, title: g.el.querySelector('h3').textContent, ratio: mpp / (app.world.meters_per_unit / app.cam.scale), zoom: z, k,
+        inside: b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight,
+        clear: b.left >= x + r || b.right <= x - r || b.top >= y || b.bottom <= y, svg: !!g.el.querySelector('svg'), focus: g.el.contains(document.activeElement),
+        box: [b.left, b.top, b.width, b.height]}; }"""
+    ctx = br_obj.new_context(bypass_csp=True, viewport={"width": 1280, "height": 800})
+    ctx.route("https://www.google.com/**", fake)
+    pg = ctx.new_page()
+    errs = []
+    pg.on("pageerror", lambda e: errs.append(str(e)))
+    ready(pg, url)
+    wl = "1280×800"
+    rec("구글 지도: 창을 열기 전에는 구글에 접속하지 않음", br, wl, not asked and not S(pg, "document.querySelectorAll('iframe').length"), f"요청 {len(asked)}")
+    notes, ok = [], True
+    for v in ("", "#v=2500,1800,0.6", "#v=2391,1652,1.7", "#v=2391,1652,5"):
+        pg.goto("about:blank")
+        ready(pg, url + v)
+        q = free_land(pg)
+        if not q:
+            ok = False
+            notes.append(f"{v} 빈 땅을 찾지 못함")
+            continue
+        pg.mouse.click(q[0], q[1], button="right")
+        pg.wait_for_timeout(250)
+        s = S(pg, ST)
+        good = s["open"] and s["cell"] == q[3] and mode(pg) is None and abs(s["ratio"] - 1) < 0.01 and abs(s["zoom"] - round(s["zoom"])) < 0.01 and 0.75 < s["k"] < 1.65 and s["inside"] and s["clear"]
+        ok = ok and good
+        notes.append(f"{s.get('title')} 줌 {s.get('zoom', 0):.2f}×{s.get('k', 0):.2f} 축척비 {s.get('ratio', 0):.3f}{'' if good else ' ← ' + json.dumps(s, ensure_ascii=False)}")
+    rec("구글 지도: 칸을 오른쪽 단추로 누르면 그 칸의 창이 같은 축척으로, 칸을 가리지 않고 화면 안에 뜸 (네 배율, 패널은 열리지 않음)", br, wl, ok, "; ".join(notes))
+    ref = [r.headers.get("referer") for r in asked]
+    rec("구글 지도: 리퍼러를 보내지 않음", br, wl, bool(asked) and not any(ref), f"요청 {len(asked)}, 리퍼러 {[r for r in ref if r][:2]}")
+    ready(pg, url)
+    q = free_land(pg)
+    pg.mouse.click(q[0], q[1], button="right")
+    pg.wait_for_timeout(200)
+    s0 = S(pg, ST)
+    pg.mouse.move(s0["box"][0] + s0["box"][2] / 2, s0["box"][1] + s0["box"][3] / 2)
+    pg.wait_for_timeout(150)
+    s1 = S(pg, ST)
+    pg.keyboard.press("Escape")
+    pg.wait_for_timeout(100)
+    s2 = S(pg, ST)
+    rec("구글 지도: 창에 들어가면 칸 테두리가 걷히고, Esc 로 닫으면 iframe 도 없어짐", br, wl, s0["svg"] and not s1["svg"] and s1["open"] and not s2["open"] and s2["frames"] == 0, f"닫은 뒤 iframe {s2.get('frames')}")
+    pg.mouse.click(q[0], q[1], button="right")
+    pg.wait_for_timeout(150)
+    a = S(pg, ST)["open"]
+    pg.mouse.click(q[0], q[1])
+    pg.wait_for_timeout(300)
+    rec("구글 지도: 지도를 왼쪽 단추로 누르면 창이 닫히고 원래대로 시도 패널", br, wl, a and not S(pg, ST)["open"] and mode(pg) == "state" and S(pg, "app.selState") == q[2], f"패널 {mode(pg)}")
+    pg.keyboard.press("Escape")
+    pg.mouse.move(q[0], q[1])
+    pg.wait_for_timeout(100)
+    pg.keyboard.press("g")
+    pg.wait_for_timeout(200)
+    s = S(pg, ST)
+    pg.keyboard.press("Enter")
+    pg.wait_for_timeout(150)
+    rec("구글 지도: G 로 가리키는 칸의 창을 열고 닫기 단추에 초점, Enter 로 닫음", br, wl, s["open"] and s["cell"] == q[3] and s["focus"] and not S(pg, ST)["open"], json.dumps({k: s.get(k) for k in ("cell", "focus")}))
+    c0 = cam(pg)
+    pg.mouse.move(q[0], q[1])
+    pg.mouse.down()
+    pg.mouse.move(q[0] + 60, q[1] + 30, steps=5)
+    pg.mouse.up()
+    pg.wait_for_timeout(150)
+    c1 = cam(pg)
+    rec("구글 지도: 창을 쓴 뒤에도 왼쪽 단추 끌기가 그대로 됨", br, wl, abs((c0["x"] - c1["x"]) * c1["s"] - 60) < 5 and mode(pg) is None)
+    rec("구글 지도: 시험 동안 페이지 오류 없음", br, wl, not errs, "; ".join(errs[:3]))
+    ctx.close()
+    if br != "chromium":
+        return
+    ctx = br_obj.new_context(bypass_csp=True, viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True, device_scale_factor=2)
+    ctx.route("https://www.google.com/**", fake)
+    pg = ctx.new_page()
+    cdp = ctx.new_cdp_session(pg)
+    ready(pg, url)
+    q = free_land(pg)
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": q[0], "y": q[1]}]})
+    pg.wait_for_timeout(800)
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+    pg.wait_for_timeout(300)
+    s = S(pg, ST)
+    rec("구글 지도: 길게 누르면 창이 뜨고(패널은 열리지 않음) 화면 안", br, "390×844 터치", s["open"] and s["cell"] == q[3] and s["inside"] and s["clear"] and mode(pg) is None, json.dumps(s, ensure_ascii=False)[:200])
+    if s["open"]:
+        pg.locator("#gmap [data-close]").tap()
+        pg.wait_for_timeout(150)
+        rec("구글 지도: 닫기 단추 탭", br, "390×844 터치", not S(pg, ST)["open"])
+    ctx.close()
+
+
 def write_md(started):
     by = {}
     for r in results:
@@ -1162,6 +1264,7 @@ def main():
                 layout_suite(b, url, br)
                 audit_suite(b, url, br)
                 r3_suite(b, url, br)
+            gmap_suite(b, url, br)
             r3_png(b, url, br)
             b.close()
     srv.shutdown()

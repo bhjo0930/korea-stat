@@ -22,6 +22,7 @@ import { Report } from './ui/report.js';
 import { Help } from './ui/help.js';
 import { Share } from './ui/share.js';
 import { Places } from './ui/places.js';
+import { GoogleMap } from './ui/gmap.js';
 import { loadIcons } from './ui/icons.js';
 import { loadTileArt } from './render/tileart.js';
 
@@ -151,6 +152,7 @@ class App {
     this.help = new Help(this);
     this.share = new Share(this);
     this.places = new Places(this);
+    this.gmap = new GoogleMap(this);
 
     this.resize();
     window.addEventListener('resize', () => this.resize());
@@ -321,6 +323,17 @@ class App {
       ctx.stroke();
       ctx.strokeStyle = '#f4fffb';
       ctx.lineWidth = 2.2;
+      ctx.stroke();
+    }
+    // 구글 지도 창을 띄운 칸
+    if (this.gmap && this.gmap.cell >= 0 && !exporting) {
+      ctx.beginPath();
+      grid.pathHex(ctx, this.gmap.cell, s, cam.x - cam.vw / 2 / s, cam.y - cam.vh / 2 / s);
+      ctx.strokeStyle = 'rgba(2,26,23,0.85)';
+      ctx.lineWidth = 5;
+      ctx.stroke();
+      ctx.strokeStyle = '#ff5a3c';
+      ctx.lineWidth = 2.5;
       ctx.stroke();
     }
     if (this.hoverCell >= 0 && !exporting && !(this.emdOn() && this.hoverDong >= 0)) {
@@ -736,11 +749,31 @@ class App {
     const cv = this.canvas;
     const pts = new Map();
     let drag = null, pinch = null, moved = 0;
+    // 구글 지도 창: 오른쪽 단추(맥은 control+누르기 포함), 터치는 길게 누르기. iOS 는 길게 눌러도 contextmenu 가 오지 않아 직접 잰다
+    let press = 0, pressed = false;
+    const openMap = (x, y) => {
+      clearTimeout(press);
+      if (pressed) return;
+      pressed = true;
+      // 이 누르기는 끌기·누르기로 이어지지 않는다
+      pts.clear();
+      drag = pinch = null;
+      cv.classList.remove('dragging');
+      this.gmap.openAt(x, y);
+    };
+    cv.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      openMap(e.offsetX, e.offsetY);
+    });
     cv.addEventListener('pointerdown', (e) => {
+      clearTimeout(press);
+      pressed = false;
+      if (e.button === 2) return;
       cv.setPointerCapture(e.pointerId);
       pts.set(e.pointerId, [e.offsetX, e.offsetY]);
       moved = 0;
       if (pts.size === 1) drag = [e.offsetX, e.offsetY];
+      if (pts.size === 1 && e.pointerType === 'touch') press = setTimeout(openMap, 550, e.offsetX, e.offsetY);
       if (pts.size === 2) {
         const [a, b] = [...pts.values()];
         pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] };
@@ -765,6 +798,7 @@ class App {
         const dx = e.offsetX - drag[0], dy = e.offsetY - drag[1];
         moved += Math.abs(dx) + Math.abs(dy);
         if (moved > 4) {
+          clearTimeout(press);
           this.cam.pan(dx, dy);
           cv.classList.add('dragging');
           this.tooltip.hide();
@@ -776,11 +810,13 @@ class App {
       this.hover(e.offsetX, e.offsetY, e);
     });
     const end = (e) => {
+      clearTimeout(press);
       const wasClick = pts.size === 1 && moved <= 4 && e.type === 'pointerup';
       pts.delete(e.pointerId);
       if (pts.size < 2) pinch = null;
       if (pts.size === 0) drag = null;
       cv.classList.remove('dragging');
+      if (wasClick) this.gmap.close();
       if (wasClick) this.click(e.offsetX, e.offsetY, e.pointerType === 'touch');
     };
     cv.addEventListener('pointerup', end);
@@ -822,6 +858,7 @@ class App {
         e.preventDefault();
         this.help.toggle();
       } else if (k === 'Escape') this.escape();
+      else if (c === 'KeyG') this.openMapByKey();
       else if (c === 'KeyL') this.stepLens(e.shiftKey ? -1 : 1);
       else if (c === 'KeyR' && !e.shiftKey) this.toggleLayerGroup('resources');
       else if (k === 'ArrowLeft' || c === 'KeyA') this.cam.pan(step, 0);
@@ -836,10 +873,18 @@ class App {
     });
   }
 
-  // Esc: 도움말 → 공유 메뉴 → 찾기 → 연감 → 보고서 → 패널 → 렌즈 서랍 순으로 하나씩 닫는다
+  // G: 가리키는 칸, 없으면 화면 가운데 칸의 구글 지도
+  openMapByKey() {
+    const c = this.cam, i = this.hoverCell;
+    if (i >= 0) this.gmap.openAt(...c.toScreen(this.grid.cx[i], this.grid.cy[i]), true);
+    else this.gmap.openAt(c.vw / 2, c.vh / 2, true);
+  }
+
+  // Esc: 구글 지도 → 도움말 → 공유 메뉴 → 찾기 → 연감 → 보고서 → 패널 → 렌즈 서랍 순으로 하나씩 닫는다
   escape() {
     if (this.panel.closeNote && this.panel.closeNote()) return;
     if (this.share.closePreview && this.share.closePreview()) return;
+    if (this.gmap.close()) return;
     if (this.topbar.menu && !this.topbar.menu.hidden) this.topbar.closeMenu();
     else if (this.help.isOpen()) this.help.close();
     else if (this.share.isOpen()) this.share.close(true);

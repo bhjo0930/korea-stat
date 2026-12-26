@@ -42,7 +42,7 @@ input[type="checkbox"] { accent-color: #7fc5b8; }
 #panel, #report, .drawer ul, #almanac .sheet, #help .sheet, #legend, .subs, #search ul { scrollbar-width: thin; scrollbar-color: rgba(181, 239, 220, 0.34) transparent; }
 
 /* ---------- 지도 · 첫 화면 ---------- */
-#map { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+#map { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 #map:focus-visible { outline: none; }
 #map.dragging { cursor: grabbing; }
 #loading { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; background: var(--lac); color: var(--mid); text-align: center; padding: 20px; }
@@ -233,6 +233,21 @@ body.panel-open #minimap, body.panel-open #layerctl { right: calc(var(--panel-w)
 #fnpop { max-width: 320px; padding: 9px 12px; pointer-events: none; }
 #fnpop.pinned { border-color: var(--nacre); pointer-events: auto; }
 #toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 60; max-width: min(560px, calc(100vw - 24px)); padding: 10px 16px; background: var(--lac-2); border: 1px solid var(--nacre); border-radius: var(--r); box-shadow: var(--shadow); font-size: 13px; }
+
+/* ---------- 구글 지도 창 ---------- */
+#gmap { position: fixed; z-index: 28; overflow: hidden; background: var(--lac-1); border: 1px solid var(--line-2); border-radius: var(--r); box-shadow: var(--shadow); }
+#gmap header, #gmap footer { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; }
+#gmap h3 { flex: 1; min-width: 0; margin: 0; font: 700 15px/1.3 var(--serif); }
+#gmap h3 small { font: 11px var(--font); color: var(--dim); }
+#gmap .x { flex: none; width: 28px; height: 28px; display: grid; place-items: center; }
+#gmap .x .ico { width: 13px; height: 13px; }
+#gmap .x:hover { background: var(--nacre-bg2); }
+#gmap .gm { position: relative; overflow: hidden; background: var(--lac-2); }
+#gmap .gm p { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; color: var(--dim); }
+#gmap iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; }
+#gmap svg { position: absolute; left: 0; top: 0; fill: rgba(255, 90, 60, 0.12); stroke: #ff5a3c; stroke-width: 2.5; stroke-linejoin: round; }
+#gmap footer { justify-content: space-between; padding: 6px 12px; font-size: 11px; color: var(--dim); font-variant-numeric: tabular-nums; }
+#gmap footer a { white-space: nowrap; }
 
 /* ---------- 정보 패널 ---------- */
 #panel { position: fixed; top: var(--bar); right: 0; bottom: 0; width: var(--panel-w); overflow-y: auto; padding: 0 18px 24px; background: var(--lac-1); border-left: 1px solid var(--line-2); z-index: 12; box-shadow: -12px 0 30px rgba(0, 0, 0, 0.35); animation: dock 0.18s ease-out; }
