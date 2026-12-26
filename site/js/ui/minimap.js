@@ -31,6 +31,7 @@ export class Minimap {
       const f = app.focus;
       const x = f.x0 + ((e.clientX - r.left) / r.width) * (f.x1 - f.x0);
       const y = f.y0 + ((e.clientY - r.top) / r.height) * (f.y1 - f.y0);
+      app.stopFly(); // 날아가는 중이면 멈춘다 (멈추지 않으면 다음 프레임이 이 자리를 덮어쓴다)
       app.cam.x = x;
       app.cam.y = y;
       app.cam.clamp();

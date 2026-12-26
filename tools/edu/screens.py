@@ -56,7 +56,7 @@ def main():
     with sync_playwright() as p:
         b = p.chromium.launch()
         for w, hgt in ((1280, 900), (390, 844)):
-            ctx = b.new_context(viewport={"width": w, "height": hgt}, device_scale_factor=1 if w == 1280 else 2)
+            ctx = b.new_context(bypass_csp=True, viewport={"width": w, "height": hgt}, device_scale_factor=1 if w == 1280 else 2)
             pg = ctx.new_page(); errs = []; watch(pg, errs)
             ready(pg, base + "/edu/")
             info = pg.evaluate("""() => ({
@@ -150,7 +150,7 @@ def main():
             ctx.close()
 
         # ---- 내용을 못 읽었을 때 ----
-        ctx = b.new_context(viewport={"width": 1280, "height": 900})
+        ctx = b.new_context(bypass_csp=True, viewport={"width": 1280, "height": 900})
         pg = ctx.new_page(); errs = []; watch(pg, errs)
         pg.route("**/edu/content.json", lambda r: r.fulfill(status=404, body="no"))
         pg.goto(base + "/edu/"); pg.wait_for_function("document.body.classList.contains('is-failed')", timeout=10000)
@@ -159,14 +159,14 @@ def main():
         shot(pg, "11_edu_failed_1280.png")
         ctx.close()
         # ---- 깨진 JSON ----
-        ctx = b.new_context(viewport={"width": 1280, "height": 900})
+        ctx = b.new_context(bypass_csp=True, viewport={"width": 1280, "height": 900})
         pg = ctx.new_page(); errs = []; watch(pg, errs)
         pg.route("**/edu/content.json", lambda r: r.fulfill(status=200, content_type="application/json", body="{ broken"))
         pg.goto(base + "/edu/"); pg.wait_for_function("document.body.classList.contains('is-failed')", timeout=10000)
         res["broken_json_errors"] = errs[:]
         ctx.close()
         # ---- 렌즈가 빠진 판 흉내: lenses.json 에서 렌즈 둘을 뺀다 ----
-        ctx = b.new_context(viewport={"width": 1280, "height": 900})
+        ctx = b.new_context(bypass_csp=True, viewport={"width": 1280, "height": 900})
         pg = ctx.new_page(); errs = []; watch(pg, errs)
         L = json.load(open(os.path.join(SITE, "data", "lenses.json"), encoding="utf-8"))
         L["lenses"] = [l for l in L["lenses"] if l["id"] not in ("doctors", "growth")]
@@ -179,7 +179,7 @@ def main():
         shot(pg, "11_edu_absent_lens_1280.png")
         ctx.close()
         # ---- 렌즈 목록을 못 받았을 때 ----
-        ctx = b.new_context(viewport={"width": 1280, "height": 900})
+        ctx = b.new_context(bypass_csp=True, viewport={"width": 1280, "height": 900})
         pg = ctx.new_page(); errs = []; watch(pg, errs)
         pg.route("**/data/lenses.json", lambda r: r.abort())
         pg.goto(base + "/edu/"); pg.wait_for_function("document.body.classList.contains('lenses-unknown')", timeout=10000)
@@ -187,7 +187,7 @@ def main():
         ctx.close()
 
         # ---- 이 쪽에서 지도·출처로 ----
-        ctx = b.new_context(viewport={"width": 1280, "height": 800})
+        ctx = b.new_context(bypass_csp=True, viewport={"width": 1280, "height": 800})
         pg = ctx.new_page(); errs = []; watch(pg, errs)
         ready(pg, base + "/edu/")
         res["back_links"] = pg.evaluate("[...document.querySelectorAll('.editions a, .colophon a')].map(a => a.getAttribute('href'))")

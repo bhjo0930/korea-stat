@@ -98,7 +98,7 @@ def before():
     with sync_playwright() as p:
         b = p.chromium.launch()
         for (w, h) in ((1280, 800), (390, 844)):
-            ctx = b.new_context(viewport={"width": w, "height": h}, device_scale_factor=1)
+            ctx = b.new_context(bypass_csp=True, viewport={"width": w, "height": h}, device_scale_factor=1)
             pg = ctx.new_page()
             ready(pg, url)
             out[f"national_{w}"] = national(pg)
@@ -135,7 +135,7 @@ def after():
     with sync_playwright() as p:
         b = p.chromium.launch()
         for (w, h) in ((1280, 800), (390, 844)):
-            ctx = b.new_context(viewport={"width": w, "height": h}, device_scale_factor=1, accept_downloads=True)
+            ctx = b.new_context(bypass_csp=True, viewport={"width": w, "height": h}, device_scale_factor=1, accept_downloads=True)
             pg = ctx.new_page()
             errs = []
             pg.on("pageerror", lambda e: errs.append(str(e)))

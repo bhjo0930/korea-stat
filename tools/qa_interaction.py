@@ -219,6 +219,7 @@ def mouse_suite(pg, url, br, wlabel):
     # 미니맵 클릭·끌기
     vis = S(pg, "getComputedStyle(document.getElementById('minimap')).display !== 'none'")
     if vis:
+        pg.wait_for_timeout(500)  # 패널이 닫히는 동안 미니맵이 옆으로 움직이므로 멈춘 뒤에 잰다
         bb = pg.locator("#minimap canvas").bounding_box()
         f = S(pg, "app.focus")
         tx, ty = bb["x"] + bb["width"] * 0.35, bb["y"] + bb["height"] * 0.4
@@ -364,7 +365,7 @@ def ui_suite(pg, ctx, url, br, wlabel):
     pg.click("#report .lensbtn")
     pg.wait_for_timeout(300)
     rec("보고서: '지도에서 보기' → 관련 렌즈", br, wlabel, S(pg, "app.lens && app.lens.id") == "gdp_pc", f"렌즈 {S(pg, 'app.lens && app.lens.id')}")
-    pg.click('[data-report="culture"]')
+    pg.click('[data-report="population"]')  # 1320px 이하에서는 산출 단추가 '전체' 차림표로 들어간다
     pg.wait_for_timeout(150)
     q = free_land(pg)
     pg.mouse.click(q[0], q[1]) if q else None
@@ -556,7 +557,7 @@ def ui_suite(pg, ctx, url, br, wlabel):
 
 # ---------------------------------------------------------------- 터치
 def touch_suite(br_obj, url, br):
-    ctx = br_obj.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True, device_scale_factor=2)
+    ctx = br_obj.new_context(bypass_csp=True, viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True, device_scale_factor=2)
     pg = ctx.new_page()
     cdp = ctx.new_cdp_session(pg)
     ready(pg, url)
@@ -633,7 +634,7 @@ def touch_suite(br_obj, url, br):
 def layout_suite(br_obj, url, br):
     for w, h in WIDTHS:
         wl = f"{w}×{h}"
-        ctx = br_obj.new_context(viewport={"width": w, "height": h})
+        ctx = br_obj.new_context(bypass_csp=True, viewport={"width": w, "height": h})
         pg = ctx.new_page()
         ready(pg, url)
         R = rects(pg)
@@ -684,7 +685,7 @@ def layout_suite(br_obj, url, br):
 def audit_suite(br_obj, url, br):
     """독립 감사(docs/AUDIT_CODEX.md)가 권한 회귀 사례: 개편 구 툴팁, PNG 범례·출처, 부분 로드, 보고서 행 Enter, 같은 탭 해시, 동작 줄이기, 좁은 폭 보고서 메뉴."""
     wl = "1280×800"
-    ctx = br_obj.new_context(viewport={"width": 1280, "height": 800}, accept_downloads=True)
+    ctx = br_obj.new_context(bypass_csp=True, viewport={"width": 1280, "height": 800}, accept_downloads=True)
     pg = ctx.new_page()
     errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)))
@@ -766,7 +767,7 @@ def audit_suite(br_obj, url, br):
     rec("감사 회귀 시험 동안 페이지 오류 없음", br, wl, not errs, "; ".join(errs[:3]))
     ctx.close()
     # 08: trade.json 이 404 여도 공항·국립공원 층은 있고, 패널은 '불러오지 못했습니다', 다시 시도하면 채워짐
-    ctx = br_obj.new_context(viewport={"width": 1280, "height": 800})
+    ctx = br_obj.new_context(bypass_csp=True, viewport={"width": 1280, "height": 800})
     pg = ctx.new_page()
     block = {"on": True}
 
@@ -789,7 +790,7 @@ def audit_suite(br_obj, url, br):
     rec("감사 08: trade.json 404 → 공항·국립공원 층은 있고 실패 안내·패널 문구, 다시 시도 뒤 교역 자료와 패널이 채워짐", br, wl,
         s1["air"] and s1["park"] and not s1["trade"] and bool(s1["warn"]) and p1 and s2["trade"] and s2["warn"] and s2["panel"], json.dumps({"before": s1, "panel": p1, "after": s2}, ensure_ascii=False)[:260])
     ctx.close()
-    ctx = br_obj.new_context(viewport={"width": 1280, "height": 800})
+    ctx = br_obj.new_context(bypass_csp=True, viewport={"width": 1280, "height": 800})
     pg = ctx.new_page()
     pg.route("**/data/sources.json", lambda r: r.fulfill(status=404, body="x"))
     ready(pg, url)
@@ -798,8 +799,8 @@ def audit_suite(br_obj, url, br):
     s3 = S(pg, "({map: !!app.layerR, src: app.sources, alm: document.getElementById('almanac').innerText.includes('불러오지 못했습니다')})")
     rec("감사 08: sources.json 404 → 지도는 뜨고 연감 출처 탭에 실패 안내", br, wl, s3["map"] and s3["src"] is None and s3["alm"], json.dumps(s3, ensure_ascii=False))
     ctx.close()
-    # 19: 동작 줄이기 — 검색 이동이 즉시 (보간 없음)
-    ctx = br_obj.new_context(viewport={"width": 1280, "height": 800}, reduced_motion="reduce")
+    # 19: 동작 줄이기 — 검색 이동이 즉시 (보간 없음). 패널에 가리지 않게 옆으로 비켜 놓는 만큼(viewShift)은 빼고 잰다
+    ctx = br_obj.new_context(bypass_csp=True, viewport={"width": 1280, "height": 800}, reduced_motion="reduce")
     pg = ctx.new_page()
     ready(pg, url)
     pg.keyboard.press("/")
@@ -808,12 +809,12 @@ def audit_suite(br_obj, url, br):
     pg.wait_for_timeout(250)
     pg.keyboard.press("Enter")
     pg.wait_for_timeout(30)
-    s4 = S(pg, "({anim: app.anim, item: app.selItem && app.selItem.name, dx: app.selItem ? Math.abs(app.cam.x - app.grid.cx[app.selItem.cell]) : null})")
+    s4 = S(pg, "({anim: app.anim, item: app.selItem && app.selItem.name, dx: app.selItem ? Math.abs(app.cam.x - app.viewShift(app.cam.scale) - app.grid.cx[app.selItem.cell]) : null})")
     rec("감사 19: 동작 줄이기 설정에서 검색 이동이 즉시 (애니메이션 없음)", br, wl, s4["anim"] in (0, None) and s4["item"] and s4["dx"] is not None and s4["dx"] < 1, json.dumps(s4, ensure_ascii=False))
     ctx.close()
     # 09·17: 390·768 폭 — '순위 보고서 전체' 메뉴로 숨은 수치(식량)의 보고서를 열 수 있고, 상단 띠의 값이 한 줄이며 띠 안
     for w, h in ((390, 844), (768, 1024)):
-        ctx = br_obj.new_context(viewport={"width": w, "height": h})
+        ctx = br_obj.new_context(bypass_csp=True, viewport={"width": w, "height": h})
         pg = ctx.new_page()
         ready(pg, url)
         okm = reachable(pg, "#topbar [data-reports-menu]")
@@ -836,7 +837,7 @@ def audit_suite(br_obj, url, br):
             f"메뉴 {okm} 항목 {n_items}, 보고서 {rep}, 띠 밖·두 줄 {lay[:4]}")
         ctx.close()
     # 14: 소멸위험 단계 배지 글자 대비 4.5:1 이상 (서울 '주의')
-    ctx = br_obj.new_context(viewport={"width": 1280, "height": 800})
+    ctx = br_obj.new_context(bypass_csp=True, viewport={"width": 1280, "height": 800})
     pg = ctx.new_page()
     ready(pg, url)
     open_city_by_search(pg, "서울")
@@ -861,7 +862,7 @@ def png_info(path):
 def r3_png(br_obj, url, br):
     """#32: 정사각 1:1·와이드 16:9 그림을 메뉴(키보드·마우스)로 내려받아 PNG·크기·50 KB 이상인지 본다 (세 엔진)"""
     wl = "1280×800"
-    ctx = br_obj.new_context(viewport={"width": 1280, "height": 800}, accept_downloads=True)
+    ctx = br_obj.new_context(bypass_csp=True, viewport={"width": 1280, "height": 800}, accept_downloads=True)
     pg = ctx.new_page()
     errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)))
@@ -898,7 +899,7 @@ def r3_suite(br_obj, url, br):
     """7b 실제 입력 시험 (Chromium, 1280×800 · 390×844)"""
     for (w, h) in ((1280, 800), (390, 844)):
         wl = f"{w}×{h}"
-        ctx = br_obj.new_context(viewport={"width": w, "height": h}, accept_downloads=True, **({"has_touch": True, "is_mobile": True} if w < 700 else {}))
+        ctx = br_obj.new_context(bypass_csp=True, viewport={"width": w, "height": h}, accept_downloads=True, **({"has_touch": True, "is_mobile": True} if w < 700 else {}))
         pg = ctx.new_page()
         errs = []
         pg.on("pageerror", lambda e: errs.append(str(e)))
@@ -1105,7 +1106,7 @@ def r3_suite(br_obj, url, br):
         rec("7b 시험 동안 페이지 오류 없음", br, wl, not errs, "; ".join(errs[:3]))
         ctx.close()
     # 동작 줄이기: 시점 적용이 보간 없이 바로
-    ctx = br_obj.new_context(viewport={"width": 1280, "height": 800}, reduced_motion="reduce")
+    ctx = br_obj.new_context(bypass_csp=True, viewport={"width": 1280, "height": 800}, reduced_motion="reduce")
     pg = ctx.new_page()
     ready(pg, url)
     pg.click("#help-btn")
@@ -1146,7 +1147,7 @@ def main():
     with sync_playwright() as p:
         for br in which:
             b = getattr(p, br).launch()
-            ctx = b.new_context(viewport={"width": 1280, "height": 800}, accept_downloads=True,
+            ctx = b.new_context(bypass_csp=True, viewport={"width": 1280, "height": 800}, accept_downloads=True,
                                 **({"permissions": ["clipboard-read", "clipboard-write"]} if br == "chromium" else {}))
             pg = ctx.new_page()
             errs = []

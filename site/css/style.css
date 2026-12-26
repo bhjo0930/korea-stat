@@ -264,6 +264,8 @@ body.panel-open #minimap, body.panel-open #layerctl { right: calc(var(--panel-w)
 
 #panel .yields { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0 -18px; border: solid var(--line); border-width: 1px 0; background: var(--lac); }
 #panel .yt { display: grid; justify-items: center; align-content: start; gap: 1px; min-width: 0; padding: 9px 2px 7px; border: 0; border-radius: 0; text-align: center; position: relative; }
+/* 빠진 시군구가 있는 부분 합: 점선 테 (연감 '산출'에 적은 표시) */
+#panel .yt.partial { border: 1px dashed var(--amber); padding: 8px 1px 6px; }
 #panel .yt + .yt { box-shadow: -1px 0 0 var(--line); }
 #panel .yt .ico { width: 27px; height: 27px; margin-bottom: 2px; }
 #panel .yt em { font-style: normal; font-size: 11px; color: var(--dim); line-height: 1.3; }

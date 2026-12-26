@@ -123,7 +123,7 @@ def main():
     with sync_playwright() as p:
         b = p.chromium.launch()
         for ed in PATH:
-            ctx = b.new_context(viewport={"width": 1280, "height": 800})
+            ctx = b.new_context(bypass_csp=True, viewport={"width": 1280, "height": 800})
             for lid, lk in links:
                 h = lk.get(ed)
                 if not h:

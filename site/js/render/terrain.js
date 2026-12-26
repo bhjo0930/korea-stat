@@ -361,7 +361,8 @@ export class TerrainRenderer {
     const loc = this.loc, locVals = loc && lens ? loc.values : null;
     const locEdges = loc && loc.local.levels[loc.split].R * s >= 3;
 
-    // 1. 바탕
+    // 1. 바탕. 멀리서는 칸 가장자리의 반투명 화소가 겹치지 않아 줄로 비치므로, 이웃 칸과 0.6 px 은 겹치게 키운다
+    const grow = Math.max(1.02, 1 + 0.6 / rpx);
     for (const i of cells) {
       let col = this.base[i];
       const land = this.owner[i] >= 0;
@@ -369,7 +370,7 @@ export class TerrainRenderer {
       if (locVals && land) col = SHORE_RGB;
       else if (lens && land) col = mix(gray(col), [236, 232, 222], 0.35);
       ctx.beginPath();
-      G.pathHex(ctx, i, s, ox, oy, 1.02);
+      G.pathHex(ctx, i, s, ox, oy, grow);
       ctx.fillStyle = css(col);
       ctx.fill();
     }

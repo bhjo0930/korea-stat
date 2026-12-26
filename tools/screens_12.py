@@ -52,7 +52,7 @@ def main():
     srv, base = serve(SITE)
     with sync_playwright() as p:
         br = p.chromium.launch(channel="chrome")
-        ctx = br.new_context(viewport={"width": 1440, "height": 900}, device_scale_factor=1)
+        ctx = br.new_context(bypass_csp=True, viewport={"width": 1440, "height": 900}, device_scale_factor=1)
         pg = ctx.new_page()
         errs = []
         pg.on("pageerror", lambda e: errs.append("PAGEERROR " + str(e)[:160]))

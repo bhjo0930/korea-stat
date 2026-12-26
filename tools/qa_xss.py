@@ -111,6 +111,36 @@ def sources_page(pg, base, errs):
     rec("출처 쪽 · 모든 칸·접힌 칸", st["n"] == 0 and st["dom"] == 0 and st["text"], f"실행 {st['n']} · 요소 {st['dom']} · 글자로 보임 {st['text']}")
 
 
+def csp_check(br):
+    """보안 정책(CSP)을 켠 채로 원래 site/ 를 연다: 세 쪽이 위반 없이 뜨고, 인라인 스크립트는 막히는지.
+    다른 시험은 Playwright 의 wait_for_function 이 eval 을 쓰므로 정책을 끄고(bypass_csp) 돈다."""
+    srv, base = serve(SITE)
+    ctx = br.new_context(viewport={"width": 1440, "height": 900}, service_workers="block")
+    ctx.add_init_script("window.__v = []; document.addEventListener('securitypolicyviolation', (e) => __v.push(e.violatedDirective + ' ' + e.blockedURI));")
+    pg = ctx.new_page()
+    for path, ready in (("index.html#v=2312,1701,2.4&lens=local_single", "!!(window.app && app.layerR && app.local)"),
+                        ("sources/index.html", "document.body.classList.contains('is-ready')"),
+                        ("edu/index.html", "document.body.classList.contains('is-ready')")):
+        pg.goto(base + path)
+        for _ in range(60):
+            if pg.evaluate(ready):
+                break
+            pg.wait_for_timeout(250)
+        pg.wait_for_timeout(500)
+        up = pg.evaluate(ready)
+        if path.startswith("index") and up:  # 공유 그림(blob:)과 표지 아이콘(data:)까지
+            up = pg.evaluate("""async () => { app.selectCity(0); app.almanac.open('sources'); app.almanac.close();
+                const cv = await app.share.render(); const b = await new Promise((r) => cv.toBlob(r));
+                app.share.openPreview(URL.createObjectURL(b), 'a', cv); await new Promise((r) => setTimeout(r, 400));
+                const w = app.share.pv.querySelector('img').naturalWidth; app.share.closePreview(); return w > 0; }""")
+        v = pg.evaluate("[...new Set(__v)]")
+        ran = pg.evaluate("""async () => { window.__ran = 0; const d = document.createElement('div'); d.innerHTML = '<img src=x onerror="window.__ran++">';
+            document.body.append(d); await new Promise((r) => setTimeout(r, 400)); return window.__ran; }""")
+        rec(f"보안 정책 · {path.split('#')[0]}: 위반 없이 뜨고 인라인 스크립트는 막힘", up and not v and ran == 0, f"뜸 {up} · 위반 {v} · 실행 {ran}")
+    ctx.close()
+    srv.shutdown()
+
+
 def main():
     tmp = tempfile.mkdtemp(prefix="korea-stat-xss-")
     try:
@@ -131,7 +161,7 @@ def main():
         with sync_playwright() as p:
             br = p.chromium.launch(channel="chrome")
             for fn in (original, sources_page):
-                ctx = br.new_context(viewport={"width": 1440, "height": 900}, service_workers="block")
+                ctx = br.new_context(bypass_csp=True, viewport={"width": 1440, "height": 900}, service_workers="block")
                 ctx.add_init_script(INIT)
                 pg = ctx.new_page()
                 pg.on("pageerror", lambda e, f=fn.__name__: pageerrs.append(f"{f}: {str(e)[:200]}"))
@@ -143,6 +173,7 @@ def main():
                     errs.append(f"{fn.__name__}: 열지 못함 {str(e)[:120]}")
                     rec(f"{fn.__name__} 쪽을 열고 조작함", False, "; ".join(pageerrs[-4:]))
                 ctx.close()
+            csp_check(br)
             br.close()
         srv.shutdown()
         rec("페이지 예외·조작 오류 없음 (마크업을 넣은 자료로)", not errs and not pageerrs, "; ".join((errs + pageerrs)[:6]))

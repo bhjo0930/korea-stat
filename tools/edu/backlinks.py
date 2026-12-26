@@ -22,7 +22,7 @@ def main():
     res = {}
     with sync_playwright() as p:
         b = p.chromium.launch()
-        ctx = b.new_context(viewport={"width": 1280, "height": 800})
+        ctx = b.new_context(bypass_csp=True, viewport={"width": 1280, "height": 800})
         for ed, path, ready, opener in (("classic", "/", "window.app && window.app.layers", "app.almanac.open('sources')"),):
             pg = ctx.new_page(); errs = []
             pg.on("pageerror", lambda e, errs=errs: errs.append(str(e)))

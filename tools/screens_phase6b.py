@@ -50,7 +50,7 @@ def main():
     out = {}
     with sync_playwright() as p:
         b = p.chromium.launch()
-        ctx = b.new_context(viewport={"width": 1600, "height": 900}, device_scale_factor=1)
+        ctx = b.new_context(bypass_csp=True, viewport={"width": 1600, "height": 900}, device_scale_factor=1)
         pg = ctx.new_page()
         errs = []
         pg.on("pageerror", lambda e: errs.append(str(e)))
@@ -60,7 +60,7 @@ def main():
         out["national"] = {"z": pg.evaluate("app.cam.scale / app.cam.minScale"), "nuclear": [q for q in pl if q["kind"] == "nuclear"],
                            "knowledge": [q for q in pl if q["kind"] == "knowledge"], "banners": pg.evaluate("app.banners.rects.map(r => r.c.name)")}
         shot(pg, "6b_nation_nuclear.png")
-        ctx2 = b.new_context(viewport={"width": 1600, "height": 900}, device_scale_factor=2)
+        ctx2 = b.new_context(bypass_csp=True, viewport={"width": 1600, "height": 900}, device_scale_factor=2)
         p2 = ctx2.new_page()
         ready(p2, url + VIEW)
         shot(p2, "6b_nation_nuclear_se.png", clip={"x": 780, "y": 260, "width": 220, "height": 320})

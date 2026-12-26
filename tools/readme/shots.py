@@ -28,7 +28,7 @@ errs = []
 with sync_playwright() as p:
     b = p.chromium.launch()
     for name, url, w, h, wait in SHOTS:
-        ctx = b.new_context(viewport={"width": w, "height": h}, device_scale_factor=1)
+        ctx = b.new_context(bypass_csp=True, viewport={"width": w, "height": h}, device_scale_factor=1)
         pg = ctx.new_page()
         pg.on("console", lambda m, n=name: errs.append((n, m.text)) if m.type == "error" else None)
         pg.on("pageerror", lambda e, n=name: errs.append((n, str(e))))

@@ -9,7 +9,7 @@ base = f"http://127.0.0.1:{port}/"
 with sync_playwright() as p:
     b = p.chromium.launch()
     for path in ["", "#city=12&lens=density", "sources/", "edu/"]:
-        ctx = b.new_context(); pg = ctx.new_page(); ext, n, errs = [], 0, []
+        ctx = b.new_context(bypass_csp=True); pg = ctx.new_page(); ext, n, errs = [], 0, []
         def onreq(r):
             global n
             if not r.url.startswith(base) and not r.url.startswith("data:") and not r.url.startswith("blob:"): ext.append(r.url)

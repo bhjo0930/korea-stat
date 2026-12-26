@@ -29,7 +29,7 @@ def serve(root):
 
 def shoot(br, base, prof, log):
     errs = []
-    ctx = br.new_context(viewport={"width": 1440, "height": 900}, device_scale_factor=1)
+    ctx = br.new_context(bypass_csp=True, viewport={"width": 1440, "height": 900}, device_scale_factor=1)
     pg = ctx.new_page()
     pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
     pg.on("console", lambda m: errs.append(m.text[:160]) if m.type == "error" else None)

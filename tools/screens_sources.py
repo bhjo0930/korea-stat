@@ -47,7 +47,7 @@ def main():
     with sync_playwright() as p:
         b = p.chromium.launch()
         # ---- 1280 ----
-        ctx = b.new_context(viewport={"width": 1280, "height": 900})
+        ctx = b.new_context(bypass_csp=True, viewport={"width": 1280, "height": 900})
         pg = ctx.new_page(); errs = []; watch(pg, errs)
         pg.goto(base + "/sources/")
         pg.wait_for_function("document.body.classList.contains('is-ready')", timeout=15000)
@@ -107,7 +107,7 @@ def main():
         ctx.close()
 
         # ---- 390 ----
-        ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        ctx = b.new_context(bypass_csp=True, viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
         pg = ctx.new_page(); errs = []; watch(pg, errs)
         pg.goto(base + "/sources/")
         pg.wait_for_function("document.body.classList.contains('is-ready')", timeout=15000)
@@ -133,7 +133,7 @@ def main():
                 s_.pop(k, None)
         for c in M["credits"]:
             c.pop("files", None); c.pop("copyright", None); c.pop("license_file", None)
-        ctx = b.new_context(viewport={"width": 1280, "height": 900})
+        ctx = b.new_context(bypass_csp=True, viewport={"width": 1280, "height": 900})
         pg = ctx.new_page(); errs = []; watch(pg, errs)
         pg.route("**/data/sources.json", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(M, ensure_ascii=False)))
         pg.goto(base + "/sources/")
@@ -148,7 +148,7 @@ def main():
         ctx.close()
 
         # ---- 지도에서 오가기 ----
-        ctx = b.new_context(viewport={"width": 1280, "height": 900})
+        ctx = b.new_context(bypass_csp=True, viewport={"width": 1280, "height": 900})
         pg = ctx.new_page(); errs = []; watch(pg, errs)
         pg.goto(base + "/index.html#")
         pg.wait_for_function("window.app && window.app.almanac", timeout=30000)

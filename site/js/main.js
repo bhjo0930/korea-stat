@@ -686,6 +686,13 @@ class App {
     this.lensbar.update();
   }
 
+  stopFly() {
+    if (!this.anim) return;
+    cancelAnimationFrame(this.anim);
+    this.anim = 0;
+    this.lastZoom = 0;
+  }
+
   flyTo(x, y, scale, ms = 650) {
     const c = this.cam;
     const from = { x: c.x, y: c.y, s: c.scale };

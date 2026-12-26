@@ -47,7 +47,7 @@ def main():
     out = {}
     with sync_playwright() as p:
         b = p.chromium.launch()
-        ctx = b.new_context(viewport={"width": 1600, "height": 900}, accept_downloads=True)
+        ctx = b.new_context(bypass_csp=True, viewport={"width": 1600, "height": 900}, accept_downloads=True)
         pg = ctx.new_page()
         ready(pg, url + VIEW)
         shot(pg, "6_nation_after.png")
@@ -133,7 +133,7 @@ def main():
         shot(pg, "6_panel_notes.png")
         ctx.close()
         # 모바일 390
-        m = b.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True, device_scale_factor=2)
+        m = b.new_context(bypass_csp=True, viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True, device_scale_factor=2)
         mp = m.new_page()
         ready(mp, url)
         shot(mp, "6_mobile_first.png")
